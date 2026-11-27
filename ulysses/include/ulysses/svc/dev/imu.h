@@ -37,7 +37,7 @@ enum uls_status dev_imu_read(dev_imu_t *imu, struct dev_imu_sample *sample);
  * cb runs in interrupt context when the read finishes. It is not called if the read fails to
  * start. 
  * 
- * The IMU, sample buffer, and user_data must stay valid until cb returns.The caller must not 
+ * The IMU, sample buffer, and user_data must stay valid until cb returns. The caller must not 
  * access the sample buffer until cb is called. 
  *
  * @param imu Non-NULL initialized IMU
