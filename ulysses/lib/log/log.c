@@ -3,7 +3,7 @@
 #include <stddef.h>
 
 static enum log_level log_min_level = LOG_LEVEL_DBG;
-static log_vhandler_t log_handler;
+static log_vhandler_t log_handler = NULL;
 
 void log_set_level(enum log_level level)
 {
