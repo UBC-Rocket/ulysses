@@ -67,7 +67,7 @@ struct dev_imu_icm40609d_config {
 
 /** @brief Runtime state initialized by dev_imu_icm40609d_init() */
 struct dev_imu_icm40609d_data {
-    uint8_t rx_data[ICM_TRANSFER_LEN]; ///< Shared measurement receive buffer
+    uint8_t rx_data[ICM_TRANSFER_LEN]; ///< Shared SPI RX buffer; byte 0 is unused
     atomic_bool busy;                  ///< A blocking or non-blocking read is in progress
     dev_imu_cb_t cb;                   ///< Callback of the current non-blocking read
     void *cb_user_data;                ///< User data passed to cb
@@ -75,20 +75,33 @@ struct dev_imu_icm40609d_data {
     float accel_scale; ///< m/s^2 per LSB for accelerometer readings
     float gyro_scale;  ///< rad/s per LSB for gyroscope readings
 
-    struct dev_imu_sample *sample;
+    struct dev_imu_sample *sample; ///< Destination of the current async read
 };
 
 /**
- * @brief Resets the ICM40609D, checks its ID, and configures both sensors in low-noise mode
+ * @brief Resets the ICM40609D, verifies its identity,
+ *        configures its interface and enables both
+ *        sensors in low-noise mode
  *
- * Blocks during SPI transfers and startup delays. config and data must stay valid while the
- * IMU is used; config must remain unchanged.
+ * Blocks during SPI transfers and startup delays.
+ * Intended to be called before the scheduler starts.
+ *
+ * Initialization must not overlap reads or callbacks.
+ * Each IMU instance must have its own runtime storage.
+ *
+ * config and data must remain valid while the IMU is
+ * used, and config must remain unchanged.
+ *
+ * Successful initialization does not guarantee that
+ * the first valid measurement is available.
  *
  * @param[out] imu Non-NULL IMU to initialize
- * @param config Non-NULL configuration with an initialized SPI device and ODR of at least 12.5 Hz
+ * @param config Non-NULL configuration with an initialized
+ *               SPI device and supported FSR and ODR values
  * @param[out] data Non-NULL storage for runtime state
  *
- * @return ULS_STATUS_OK on success, ULS_STATUS_ERROR if identity or register verification fails,
+ * @return ULS_STATUS_OK on success, ULS_STATUS_ERROR
+ *         if identity or register verification fails,
  *         otherwise an ULS_STATUS_* transfer error code
  */
 enum uls_status dev_imu_icm40609d_init(dev_imu_t *imu,

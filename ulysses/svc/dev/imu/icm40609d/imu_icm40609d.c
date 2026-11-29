@@ -22,6 +22,8 @@
 #define ICM_TIMEOUT_MS (10U)
 #define ICM_STARTUP_DELAY_MS (50U)
 #define ICM_RAW_MIN_VALID (-32766)
+#define ICM_EN_TEST_MODE_MASK (0x03U << 6)
+#define ICM_EN_TEST_MODE_NORMAL (0x01U << 6)
 
 // Measurement conversion constants
 #define ICM_ACCEL_MAX_FSR_G (32.0f)
@@ -36,6 +38,7 @@
 #define ICM_REG_GYRO_CONFIG0 (0x4FU)
 #define ICM_REG_ACCEL_CONFIG0 (0x50U)
 #define ICM_REG_WHO_AM_I (0x75U)
+#define ICM_REG_INTF_CONFIG1 (0x4DU)
 
 // Sensor configuration values
 #define ICM_FSR_SHIFT (5U)
@@ -69,6 +72,8 @@ static const uint8_t accel_config_tx[2] = {SPI_READ(ICM_REG_ACCEL_CONFIG0), 0x00
 static const uint8_t gyro_config_tx[2] = {SPI_READ(ICM_REG_GYRO_CONFIG0), 0x00U};
 
 static const uint8_t pwr_mgmt_tx[2] = {SPI_READ(ICM_REG_PWR_MGMT0), 0x00U};
+
+static const uint8_t intf_config1_tx[2] = {SPI_READ(ICM_REG_INTF_CONFIG1), 0x00U};
 
 // =====================================================
 
@@ -121,6 +126,21 @@ static enum uls_status configure_reg(io_spi_dev_t *spi, const uint8_t *read_tx, 
     }
 
     return verify_reg(spi, read_tx, value, mask);
+}
+
+static enum uls_status configure_interface(io_spi_dev_t *spi)
+{
+    uint8_t rx[2];
+
+    enum uls_status status = read_reg(spi, intf_config1_tx, rx);
+
+    if (status != ULS_STATUS_OK) {
+        return status;
+    }
+
+    uint8_t value = (rx[1] & ~ICM_EN_TEST_MODE_MASK) | ICM_EN_TEST_MODE_NORMAL;
+
+    return configure_reg(spi, intf_config1_tx, value, ICM_EN_TEST_MODE_MASK);
 }
 
 // Check for identity, and functionality of read_reg()
@@ -319,6 +339,11 @@ enum uls_status dev_imu_icm40609d_init(dev_imu_t *imu,
     }
 
     status = verify_identity(config->spi);
+    if (status != ULS_STATUS_OK) {
+        return status;
+    }
+
+    status = configure_interface(config->spi);
     if (status != ULS_STATUS_OK) {
         return status;
     }
