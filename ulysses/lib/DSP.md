@@ -18,14 +18,34 @@ See the upstream [README](dsp/README.md) and [license](dsp/LICENSE).
 Run the standalone host integration test from the repository root:
 
 ```sh
-cmake -S ulysses/tests/dsp -B /tmp/ulysses-test-dsp -G Ninja
-cmake --build /tmp/ulysses-test-dsp
-ctest --test-dir /tmp/ulysses-test-dsp --output-on-failure
+cmake -S ulysses/tests/dsp -B build/dsp-tests -G Ninja
+cmake --build build/dsp-tests
+ctest --test-dir build/dsp-tests --output-on-failure
 ```
 
-The test disables the STM32 I/O layer with `ULYSSES_BUILD_IO=OFF`. It checks
-header availability and transitive linking through `ulysses_lib`, matrix
-multiplication and transpose, dimension checks, and a vector dot product.
+The test disables the STM32 I/O layer with `ULYSSES_BUILD_IO=OFF`.
+It builds a separate static library, `dsp_test_lib`, from
+[`test_dsp.c`](../tests/dsp/test_dsp.c), which includes `<arm_math.h>` and calls
+`arm_mat_mult_f32`. A 2-by-3 matrix multiplied by a 3-by-2 matrix is checked
+against the expected result `[58, 64; 139, 154]`. The existing 15-by-15 matrix,
+transpose, dimension-check, and dot-product checks also run.
+
+The `test_dsp` executable links only `dsp_test_lib`, verifying that its DSP
+dependency reaches the final link. To build just the test library:
+
+```sh
+cmake --build build/dsp-tests --target dsp_test_lib
+```
+
+This produces `build/dsp-tests/libdsp_test_lib.a`. Build the full test
+project and run CTest as shown above to execute the checks.
+
+The test project exports `build/dsp-tests/compile_commands.json`. The workspace
+VS Code C/C++ settings read this database to find DSP headers and host compiler
+definitions such as `__GNUC_PYTHON__`. Run the configure command above when
+setting up a checkout; reconfigure after changing build settings. If an old
+include error remains, run **C/C++: Reset IntelliSense Database** from the
+Command Palette. No changes to `#include <arm_math.h>` are needed.
 
 Build the DSP library for either firmware core using its existing presets:
 
