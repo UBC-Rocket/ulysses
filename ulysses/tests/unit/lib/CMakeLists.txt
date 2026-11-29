@@ -1,4 +1,12 @@
 add_unity_test(
+    NAME "dsp_matrix_multiplication"
+    SOURCES
+        dsp/test_matrix_multiplication.c
+    LIBRARIES
+        CMSISDSP::CMSISDSP
+)
+
+add_unity_test(
     NAME "bdshot_frame_pack"
     SOURCES
         bdshot/test_frame_pack.c

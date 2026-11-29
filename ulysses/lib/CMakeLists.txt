@@ -5,6 +5,7 @@ add_library(ulysses_lib STATIC)
 target_link_libraries(ulysses_lib
     PRIVATE
         ulysses_layer_interface
+        CMSISDSP::CMSISDSP
 )
 
 target_sources(ulysses_lib
