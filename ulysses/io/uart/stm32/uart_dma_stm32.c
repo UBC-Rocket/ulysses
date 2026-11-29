@@ -6,7 +6,8 @@
 enum uls_status io_uart_stm32_transmit_dma(const io_uart_dev_t *uart, const uint8_t *data,
                                            uint16_t length)
 {
-    struct uart_config *config = (struct uart_config *)uart->config;
+    const struct io_uart_stm32_config *config = uart->config;
+    struct io_uart_stm32_data *uart_data = uart->data;
 
     if (length == 0) {
         return ULS_STATUS_OK;
@@ -14,14 +15,14 @@ enum uls_status io_uart_stm32_transmit_dma(const io_uart_dev_t *uart, const uint
 
     ULYSSES_ASSERT(config->hw_handle->hdmatx != NULL, "uart transmit DMA handle must not be NULL");
 
-    enum uls_status status = io_uart_stm32_prepare_transfer(config, UART_STM32_TRANSMIT);
+    enum uls_status status = io_uart_stm32_prepare_transfer(uart, UART_STM32_TRANSMIT);
     if (status == ULS_STATUS_OK) {
-        config->transmit_pending = true;
+        uart_data->transmit_pending = true;
         HAL_StatusTypeDef hal_status = HAL_UART_Transmit_DMA(config->hw_handle, data, length);
         if (hal_status == HAL_OK) {
             __HAL_DMA_DISABLE_IT(config->hw_handle->hdmatx, DMA_IT_HT);
         } else {
-            config->transmit_pending = false;
+            uart_data->transmit_pending = false;
         }
         status = io_uart_stm32_to_uls_status(hal_status);
     }
@@ -31,12 +32,13 @@ enum uls_status io_uart_stm32_transmit_dma(const io_uart_dev_t *uart, const uint
 
 static enum uls_status start_receive_dma(const io_uart_dev_t *uart, uint8_t *data, uint16_t length)
 {
-    struct uart_config *config = (struct uart_config *)uart->config;
+    const struct io_uart_stm32_config *config = uart->config;
+    struct io_uart_stm32_data *uart_data = uart->data;
     ULYSSES_ASSERT(config->hw_handle->hdmarx != NULL, "uart receive DMA handle must not be NULL");
 
-    enum uls_status status = io_uart_stm32_prepare_transfer(config, UART_STM32_RECEIVE);
+    enum uls_status status = io_uart_stm32_prepare_transfer(uart, UART_STM32_RECEIVE);
     if (status == ULS_STATUS_OK) {
-        config->receive_pending = true;
+        uart_data->receive_pending = true;
         HAL_StatusTypeDef hal_status = HAL_UART_Receive_DMA(config->hw_handle, data, length);
         if (hal_status == HAL_OK) {
             __HAL_DMA_DISABLE_IT(config->hw_handle->hdmarx, DMA_IT_HT);
@@ -44,7 +46,7 @@ static enum uls_status start_receive_dma(const io_uart_dev_t *uart, uint8_t *dat
                 __HAL_UART_ENABLE_IT(config->hw_handle, UART_IT_CM);
             }
         } else {
-            config->receive_pending = false;
+            uart_data->receive_pending = false;
         }
         status = io_uart_stm32_to_uls_status(hal_status);
     }
@@ -54,7 +56,7 @@ static enum uls_status start_receive_dma(const io_uart_dev_t *uart, uint8_t *dat
 
 enum uls_status io_uart_stm32_receive_dma(const io_uart_dev_t *uart, uint8_t *data, uint16_t length)
 {
-    const struct uart_config *config = (const struct uart_config *)uart->config;
+    const struct io_uart_stm32_config *config = uart->config;
     ULYSSES_ASSERT(config->receive_mode == IO_UART_PACKET, "uart must be in packet receive mode");
 
     if (length == 0) {
@@ -66,19 +68,20 @@ enum uls_status io_uart_stm32_receive_dma(const io_uart_dev_t *uart, uint8_t *da
 enum uls_status io_uart_stm32_receive_continuous_dma(const io_uart_dev_t *uart, uint8_t *data,
                                                      uint16_t length)
 {
-    const struct uart_config *config = (const struct uart_config *)uart->config;
+    const struct io_uart_stm32_config *config = uart->config;
     ULYSSES_ASSERT(config->receive_mode == IO_UART_CONTINUOUS,
                    "uart must be in continuous receive mode");
 
     return start_receive_dma(uart, data, length);
 }
 
-void io_uart_stm32_transmit_complete_dma(void *_uart)
+void io_uart_stm32_transmit_complete_dma(void *user_data)
 {
-    const io_uart_dev_t *uart = (const io_uart_dev_t *)_uart;
-    const struct uart_config *config = (const struct uart_config *)uart->config;
+    const io_uart_dev_t *uart = (const io_uart_dev_t *)user_data;
+    const struct io_uart_stm32_config *config = uart->config;
+    const struct io_uart_stm32_data *data = uart->data;
 
-    if (!config->transmit_pending) {
+    if (!data->transmit_pending) {
         return;
     }
 
@@ -89,12 +92,13 @@ void io_uart_stm32_transmit_complete_dma(void *_uart)
     }
 }
 
-void io_uart_stm32_receive_complete_dma(void *_uart)
+void io_uart_stm32_receive_complete_dma(void *user_data)
 {
-    const io_uart_dev_t *uart = (const io_uart_dev_t *)_uart;
-    const struct uart_config *config = (const struct uart_config *)uart->config;
+    const io_uart_dev_t *uart = (const io_uart_dev_t *)user_data;
+    const struct io_uart_stm32_config *config = uart->config;
+    const struct io_uart_stm32_data *data = uart->data;
 
-    if (!config->receive_pending) {
+    if (!data->receive_pending) {
         return;
     }
 
