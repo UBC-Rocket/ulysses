@@ -27,4 +27,8 @@ target_compile_features(ulysses_layer_interface
 )
 
 add_subdirectory(lib)
-add_subdirectory(io)
+
+option(ULYSSES_BUILD_IO "Build the STM32 I/O layer" ON)
+if(ULYSSES_BUILD_IO)
+    add_subdirectory(io)
+endif()
