@@ -35,3 +35,8 @@ target_include_directories(ulysses_svc
     PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}
 )
+
+# Drivers with their own CMakeLists.txt, added only on the core that uses them
+if(ULYSSES_BUILD_CONTEXT STREQUAL "CM7")
+    add_subdirectory(dev/lidar)
+endif()
