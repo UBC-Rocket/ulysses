@@ -75,8 +75,8 @@ void Error_Handler(void);
 #define RTK_GNSS_INT_GPIO_Port GPIOC
 #define SDCARD_CK_Pin GPIO_PIN_1
 #define SDCARD_CK_GPIO_Port GPIOC
-#define RTK_CORREC_TX_Pin GPIO_PIN_2
-#define RTK_CORREC_TX_GPIO_Port GPIOA
+#define RTK_CORRECT_TX_Pin GPIO_PIN_2
+#define RTK_CORRECT_TX_GPIO_Port GPIOA
 #define RTK_CORRECT_RX_Pin GPIO_PIN_3
 #define RTK_CORRECT_RX_GPIO_Port GPIOA
 #define BUZZER_PWM_Pin GPIO_PIN_6
@@ -87,6 +87,10 @@ void Error_Handler(void);
 #define BMS_SCL_GPIO_Port GPIOF
 #define BMS_SDA_Pin GPIO_PIN_15
 #define BMS_SDA_GPIO_Port GPIOF
+#define SD_CARD_DETECT_Pin GPIO_PIN_13
+#define SD_CARD_DETECT_GPIO_Port GPIOE
+#define RADIO_FEM_EN_Pin GPIO_PIN_14
+#define RADIO_FEM_EN_GPIO_Port GPIOE
 #define SDCARD_D0_Pin GPIO_PIN_14
 #define SDCARD_D0_GPIO_Port GPIOB
 #define SDCARD_D1_Pin GPIO_PIN_15
@@ -99,6 +103,9 @@ void Error_Handler(void);
 #define GATE_DRIVER1_nFAULT_GPIO_Port GPIOD
 #define GATE_DRIVER2_nFAULT_Pin GPIO_PIN_13
 #define GATE_DRIVER2_nFAULT_GPIO_Port GPIOD
+#define RADIO_INT_Pin GPIO_PIN_6
+#define RADIO_INT_GPIO_Port GPIOG
+#define RADIO_INT_EXTI_IRQn EXTI9_5_IRQn
 #define GATE_DRIVER1_CS_Pin GPIO_PIN_7
 #define GATE_DRIVER1_CS_GPIO_Port GPIOG
 #define GATE_DRIVER2_CS_Pin GPIO_PIN_8
@@ -121,6 +128,12 @@ void Error_Handler(void);
 #define RFD_RTS_GPIO_Port GPIOA
 #define RTK_GNSS_NRST_Pin GPIO_PIN_3
 #define RTK_GNSS_NRST_GPIO_Port GPIOD
+#define RADIO_SW_ANT1_Pin GPIO_PIN_4
+#define RADIO_SW_ANT1_GPIO_Port GPIOD
+#define RADIO_SW_ANT2_Pin GPIO_PIN_5
+#define RADIO_SW_ANT2_GPIO_Port GPIOD
+#define RADIO_VDET_Pin GPIO_PIN_6
+#define RADIO_VDET_GPIO_Port GPIOD
 #define SDCARD_CMD_Pin GPIO_PIN_7
 #define SDCARD_CMD_GPIO_Port GPIOD
 #define SDCARD_D2_Pin GPIO_PIN_11
@@ -139,10 +152,10 @@ void Error_Handler(void);
 #define DEBUG_TX_GPIO_Port GPIOB
 #define DEBUG_RX_Pin GPIO_PIN_7
 #define DEBUG_RX_GPIO_Port GPIOB
-#define ESC_MCU2_RX_Pin GPIO_PIN_0
-#define ESC_MCU2_RX_GPIO_Port GPIOE
-#define ESC_MCU2_TX_Pin GPIO_PIN_1
-#define ESC_MCU2_TX_GPIO_Port GPIOE
+#define ML_CORE_RX_Pin GPIO_PIN_0
+#define ML_CORE_RX_GPIO_Port GPIOE
+#define ML_CORE_TX_Pin GPIO_PIN_1
+#define ML_CORE_TX_GPIO_Port GPIOE
 
 /* USER CODE BEGIN Private defines */
 

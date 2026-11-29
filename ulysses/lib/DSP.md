@@ -23,7 +23,7 @@ cmake --build build/dsp-tests
 ctest --test-dir build/dsp-tests --output-on-failure
 ```
 
-The test disables the STM32 I/O layer with `ULYSSES_BUILD_IO=OFF`.
+Host builds disable the STM32 I/O layer with `ULYSSES_BUILD_NATIVE=ON`.
 It builds a separate static library, `dsp_test_lib`, from
 [`test_dsp.c`](../tests/dsp/test_dsp.c), which includes `<arm_math.h>` and calls
 `arm_mat_mult_f32`. A 2-by-3 matrix multiplied by a 3-by-2 matrix is checked

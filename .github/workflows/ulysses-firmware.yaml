@@ -4,7 +4,8 @@ on:
   pull_request:
   workflow_dispatch:
 
-permissions: read-all
+permissions:
+  contents: read
 
 # Ensure only one instance of this workflow is running on a branch
 concurrency:
@@ -35,6 +36,8 @@ jobs:
         uses: carlosperate/arm-none-eabi-gcc-action@0edbb000a5a98e2292b051b463bff6f512547118 # v1.14.0
         with:
           release: "15.3.Rel1"
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
       - name: Configure firmware
         run: cmake --preset "$CMAKE_PRESET"
       - name: Build firmware
@@ -50,3 +53,55 @@ jobs:
           BUILD_RESULT: ${{ needs.build.result }}
         run: |
           test "$BUILD_RESULT" = "success"
+  unit-tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ulysses/cfp
+    steps:
+      - name: Checkout firmware
+        uses: actions/checkout@v7.0.1
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+      - name: Configure unit tests
+        run: cmake --preset TestNative
+      - name: Build unit tests
+        run: cmake --build --preset TestNative
+      - name: Run unit tests
+        run: ctest --preset TestNative --output-on-failure --no-tests=error
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout firmware
+        uses: actions/checkout@v7.0.1
+        with:
+          # super-linter needs the full git history to get the
+          # list of files that changed across commits
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run linter
+        uses: super-linter/super-linter/slim@2da136927bd4a73596db63044b504547c62cb854 # v9.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+          VALIDATE_CLANG_FORMAT: true
+
+          # For PRs, the linter should only check the changed files. However, if it is a manual
+          # trigger against the default branch, we can assume that the intention is to target the
+          # entire codebase.
+          VALIDATE_ALL_CODEBASE: ${{ github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch}}
+
+          # Linter and formatter configuration files are at the root of the project
+          LINTER_RULES_PATH: .
+
+          # Report configuration errors for this action
+          FAIL_ON_INVALID_GITHUB_ACTIONS_EVENT_CONFIGURATION: true

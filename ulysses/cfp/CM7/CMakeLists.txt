@@ -42,6 +42,9 @@ include("mx-generated.cmake")
 # In order to use CMake for cross-compiling
 set(CMAKE_CXX_COMPILER_FORCED "true")
 
+# Enable CMake support for ASM and C languages
+enable_language(C ASM)
+
 set(ULYSSES_BUILD_CONTEXT "CM7")
 set(ULYSSES_ROOT ${CMAKE_CURRENT_LIST_DIR}/../../)
 
@@ -51,9 +54,6 @@ add_subdirectory(${ULYSSES_ROOT} ${PROJECT_BINARY_DIR}/ulysses)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
 )
-
-# Enable CMake support for ASM and C languages
-enable_language(C ASM)
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
@@ -74,6 +74,8 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_link_libraries(${CMAKE_PROJECT_NAME}
     # Add user defined libraries
     ulysses_io
+    ulysses_svc
+    ulysses_public_headers
 )
 
 # Remove wrong libob.a library dependency when using cpp files
