@@ -3,27 +3,28 @@
 
 #include "ulysses/io/pwm.h"
 #include "ulysses/lib/assert.h"
+#include "ulysses/status.h"
 #include "ulysses/svc/dev/buzzer.h"
 
 #include "dev/buzzer/buzzer.h"
 #include "dev/buzzer/qmb09b05/buzzer_qmb09b05.h"
 
-// Resonant frequency of the QMB-09B-05, where it is loudest
-#define FREQ_HZ (2700)
 #define DUTY_PCT (50)
 
 static void qmb09b05_on(const dev_buzzer_t *buzzer)
 {
     const struct dev_buzzer_qmb09b05_config *config = buzzer->config;
 
-    io_pwm_start(config->pwm, FREQ_HZ, DUTY_PCT);
+    enum uls_status status = io_pwm_start(config->pwm, config->channel, DUTY_PCT);
+    ULYSSES_ASSERT(status == ULS_STATUS_OK, "Buzzer PWM channel must exist");
 }
 
 static void qmb09b05_off(const dev_buzzer_t *buzzer)
 {
     const struct dev_buzzer_qmb09b05_config *config = buzzer->config;
 
-    io_pwm_stop(config->pwm);
+    enum uls_status status = io_pwm_stop(config->pwm, config->channel);
+    ULYSSES_ASSERT(status == ULS_STATUS_OK, "Buzzer PWM channel must exist");
 }
 
 static const struct dev_buzzer_ops qmb09b05_ops = {

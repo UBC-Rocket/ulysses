@@ -1,12 +1,16 @@
 #ifndef ULYSSES_SVC_DEV_BUZZER_QMB09B05_BUZZER_QMB09B05_H
 #define ULYSSES_SVC_DEV_BUZZER_QMB09B05_BUZZER_QMB09B05_H
 
+#include <stdint.h>
+
 #include "ulysses/io/pwm.h"
 #include "ulysses/svc/dev/buzzer.h"
 
 /** @brief Wiring of a QMB-09B-05 passive buzzer */
 struct dev_buzzer_qmb09b05_config {
-    const io_pwm_dev_t *pwm; ///< PWM output the buzzer is connected to
+    /** @brief PWM timer the buzzer is connected to, set to 2.7 kHz, the resonant frequency */
+    const io_pwm_dev_t *pwm;
+    uint32_t channel; ///< Channel of the timer the buzzer is connected to
 };
 
 /**
