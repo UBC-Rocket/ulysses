@@ -12,6 +12,8 @@ target_sources(ulysses_svc
     PRIVATE
         dev/baro/baro.c
         dev/baro/bmp585/baro_bmp585.c
+        dev/esc/esc.c
+        dev/esc/bdshot/esc.c
         dev/gnss/gnss.c
         dev/imu/imu.c
         dev/imu/icm40609d/imu_icm40609d.c
