@@ -14,6 +14,7 @@ struct io_pwm_stm32_config {
     TIM_HandleTypeDef *hw_handle; ///< HAL timer handle
     uint32_t channel;             ///< Timer channel (TIM_CHANNEL_x)
     uint32_t clock_hz;            ///< Timer input clock in Hz
+    uint32_t freq_hz;             ///< PWM frequency in Hz, shared by all channels of the timer
 };
 
 /**

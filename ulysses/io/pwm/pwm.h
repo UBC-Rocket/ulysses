@@ -6,7 +6,7 @@
 #include "ulysses/io/pwm.h"
 
 // Platform functions, see the matching io_pwm_*() functions
-typedef void (*io_pwm_start_fn_t)(const io_pwm_dev_t *dev, uint32_t freq_hz, uint8_t duty_pct);
+typedef void (*io_pwm_start_fn_t)(const io_pwm_dev_t *dev, uint8_t duty_pct);
 typedef void (*io_pwm_stop_fn_t)(const io_pwm_dev_t *dev);
 
 struct io_pwm_ops {
