@@ -41,7 +41,7 @@ struct io_board_devices_cm7 {
 };
 
 /**
- * @brief Initializes all IO device drivers for CM4
+ * @brief Initializes all IO device drivers for CM7
  *
  * @param[out] devices Devices on CM7
  */

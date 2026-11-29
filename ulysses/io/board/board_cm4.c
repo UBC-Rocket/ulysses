@@ -2,6 +2,7 @@
 
 #include "i2c.h"
 #include "spi.h"
+#include "uart/uart.h"
 #include "ulysses/io/pwm.h"
 #include "usart.h"
 #include "tim.h"
@@ -22,7 +23,7 @@ static struct io_uart_stm32_data RADIO_RFD_DATA;
 static const struct io_uart_stm32_config RADIO_RFD_CONFIG = {
     .hw_handle = &huart1,
     .async_mode = IO_UART_IRQ,
-    .receive_mode = IO_UART_PACKET,
+    .receive_mode = IO_UART_CONTINUOUS,
 };
 static io_uart_dev_t RADIO_RFD;
 
@@ -58,7 +59,7 @@ static const struct io_gpio_stm32_config RADIO_FEM_ENABLE_CONFIG = {
 static io_gpio_dev_t RADIO_FEM_ENABLE;
 
 static const struct io_pwm_stm32_config BUZZER_CONFIG = {
-    .clock_hz = 120000000,
+    .clock_hz = 240000000,
     .freq_hz = 2700,
     .hw_handle = &htim3,
 };
@@ -68,7 +69,7 @@ static struct io_uart_stm32_data GNSS_DATA;
 static const struct io_uart_stm32_config GNSS_CONFIG = {
     .hw_handle = &huart3,
     .async_mode = IO_UART_IRQ,
-    .receive_mode = IO_UART_PACKET,
+    .receive_mode = IO_UART_CONTINUOUS,
 };
 static io_uart_dev_t GNSS;
 
@@ -94,6 +95,7 @@ static const struct io_i2c_stm32_config BMS_CONFIG = {.hw_handle = &hi2c4};
 static io_i2c_bus_t BMS_BUS;
 static io_i2c_dev_t BMS = {.bus = &BMS_BUS, .addr = 0x08U};
 
+// TODO: switch gate driver to SPI bus when actually in use
 static const struct io_spi_stm32_config GATE_DRIVER1_CONFIG = {
     .hw_handle = &hspi6,
     .cs_port = GATE_DRIVER1_CS_GPIO_Port,
@@ -101,6 +103,7 @@ static const struct io_spi_stm32_config GATE_DRIVER1_CONFIG = {
 };
 static io_spi_dev_t GATE_DRIVER1;
 
+// TODO: switch gate driver to SPI bus when actually in use
 static const struct io_spi_stm32_config GATE_DRIVER2_CONFIG = {
     .hw_handle = &hspi6,
     .cs_port = GATE_DRIVER2_CS_GPIO_Port,

@@ -104,7 +104,7 @@ static io_gpio_dev_t SERVO_LEVEL_SHIFT_ENABLE;
 
 static const struct io_pwm_stm32_config LINEAR_ACTUATOR_PWM_CONFIG = {
     .clock_hz = 240000000,
-    .freq_hz = 0, // TODO: set the linear actuator PWM frequency
+    .freq_hz = 1, // TODO: set the linear actuator PWM frequency
     .hw_handle = &htim2,
 };
 static io_pwm_dev_t LINEAR_ACTUATOR_PWM;
