@@ -37,6 +37,10 @@
             "numberOfProcessors": 2,
             "targetProcessor": 0,
             "breakAfterReset": true,
+            "liveWatch": {
+                "enabled": true,
+                "samplesPerSecond": 4
+            },
             "preLaunchCommands": [
                 // Default launch commands only reset halt the selected core,
                 // so we must manually reset halt the other core to ensure

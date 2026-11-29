@@ -30,7 +30,13 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include <math.h>
+
 #include "ulysses/io/board_cm7.h"
+#include "ulysses/status.h"
+#include "ulysses/svc/dev/mag.h"
+
+#include "dev/mag/mmc5983/mag_mmc5983.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -63,7 +69,13 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+// Board test: MAG. Put these in the debugger Watch window.
+volatile enum uls_status mag_init_status = ULS_STATUS_ERROR; // ULS_STATUS_OK after init passes
+volatile enum uls_status mag_read_status;                    // Result of the last dev_mag_read
+volatile struct dev_mag_sample mag_sample;                   // Latest sample in gauss
+volatile float mag_magnitude;                                // sqrt(x^2 + y^2 + z^2), about 0.25 to 0.65 G
+volatile uint32_t mag_sample_count;                          // Successful reads
+volatile uint32_t mag_error_count;                           // Failed reads
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -166,6 +178,30 @@ Error_Handler();
   /* USER CODE BEGIN 2 */
   struct io_board_devices_cm7 io_devices;
   io_board_init_cm7(&io_devices);
+
+  // Board test: MAG. Does not return, so the scheduler never starts.
+  static dev_mag_t mag;
+  static struct dev_mag_mmc5983_data mag_data;
+  static struct dev_mag_mmc5983_config mag_config;
+  mag_config.spi = io_devices.mag;
+
+  mag_init_status = dev_mag_mmc5983_init(&mag, &mag_config, &mag_data); // Breakpoint here
+  while (1) {
+    if (mag_init_status == ULS_STATUS_OK && dev_mag_is_data_ready(&mag)) {
+      struct dev_mag_sample sample;
+      mag_read_status = dev_mag_read(&mag, &sample);
+      if (mag_read_status == ULS_STATUS_OK) {
+        mag_sample.x = sample.x;
+        mag_sample.y = sample.y;
+        mag_sample.z = sample.z;
+        mag_magnitude = sqrtf(sample.x * sample.x + sample.y * sample.y + sample.z * sample.z);
+        mag_sample_count++;
+      } else {
+        mag_error_count++;
+      }
+    }
+    HAL_Delay(10);
+  }
   /* USER CODE END 2 */
 
   /* Init scheduler */
