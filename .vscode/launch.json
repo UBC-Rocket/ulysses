@@ -3,9 +3,17 @@
     // Hover to view descriptions of existing attributes.
     // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
     "version": "0.2.0",
+    "compounds": [
+        {
+            "name": "Launch Debug",
+            "configurations": [
+                "CM7 (LD)"
+            ]
+        }
+    ],
     "configurations": [
         {
-            "name": "Debug CM7 + CM4",
+            "name": "CM7 (LD)",
             "type": "cortex-debug",
             "request": "launch",
             "cwd": "${workspaceFolder}",
@@ -58,13 +66,16 @@
                 "lifecycleManagedByParent": true,
                 "launches": [
                     {
-                        "name": "CM4"
+                        "name": "CM4 (LD)"
                     }
                 ]
+            },
+            "presentation": {
+                "hidden": true
             }
         },
         {
-            "name": "CM4",
+            "name": "CM4 (LD)",
             "type": "cortex-debug",
             "request": "attach",
             "cwd": "${workspaceFolder}",
