@@ -31,7 +31,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "ulysses/io/board.h"
+#include "ulysses/io/board_cm4.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -136,7 +136,8 @@ int main(void)
   MX_SDMMC2_SD_Init();
   MX_FATFS_Init();
   /* USER CODE BEGIN 2 */
-  io_board_init();
+  struct io_board_devices_cm4 io_devices;
+  io_board_init_cm4(&io_devices);
   /* USER CODE END 2 */
 
   /* Init scheduler */
