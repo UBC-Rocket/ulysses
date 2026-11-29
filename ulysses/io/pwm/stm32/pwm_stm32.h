@@ -9,22 +9,21 @@
 
 #include "pwm/pwm.h"
 
-// STM32 wiring of a PWM output
+// STM32 wiring of a PWM timer
 struct io_pwm_stm32_config {
     TIM_HandleTypeDef *hw_handle; ///< HAL timer handle
-    uint32_t channel;             ///< Timer channel (TIM_CHANNEL_x)
     uint32_t clock_hz;            ///< Timer input clock in Hz
     uint32_t freq_hz;             ///< PWM frequency in Hz, shared by all channels of the timer
 };
 
 /**
- * @brief Initializes a PWM output on an STM32
+ * @brief Initializes a PWM timer on an STM32 and sets its frequency
  *
- * The timer channel must already be configured for PWM. The output stays stopped until
+ * The timer channels must already be configured for PWM. They stay stopped until
  * io_pwm_start() is called.
  *
- * @param dev Output to initialize
- * @param config Wiring of the output, must stay valid while the output is used
+ * @param dev Timer to initialize
+ * @param config Wiring of the timer, must stay valid while the timer is used
  */
 void io_pwm_stm32_init(io_pwm_dev_t *dev, const struct io_pwm_stm32_config *config);
 

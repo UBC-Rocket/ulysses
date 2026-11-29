@@ -1,30 +1,66 @@
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
 #include "ulysses/lib/assert.h"
 #include "ulysses/io/pwm.h"
+#include "ulysses/status.h"
 
 #include "pwm/stm32/pwm_stm32.h"
 
 // Counts per period of a 16-bit timer
 #define MAX_PERIOD_TICKS (65536U)
 
-static void stm32_start(const io_pwm_dev_t *dev, uint8_t duty_pct)
+static bool to_hal_channel(uint32_t channel, uint32_t *hal_channel)
 {
-    const struct io_pwm_stm32_config *config = dev->config;
-
-    uint32_t period = __HAL_TIM_GET_AUTORELOAD(config->hw_handle) + 1;
-    __HAL_TIM_SET_COMPARE(config->hw_handle, config->channel, period * duty_pct / 100);
-
-    HAL_StatusTypeDef status = HAL_TIM_PWM_Start(config->hw_handle, config->channel);
-    ULYSSES_ASSERT(status == HAL_OK, "PWM output must not be running");
+    switch (channel) {
+    case 1:
+        *hal_channel = TIM_CHANNEL_1;
+        return true;
+    case 2:
+        *hal_channel = TIM_CHANNEL_2;
+        return true;
+    case 3:
+        *hal_channel = TIM_CHANNEL_3;
+        return true;
+    case 4:
+        *hal_channel = TIM_CHANNEL_4;
+        return true;
+    default:
+        return false;
+    }
 }
 
-static void stm32_stop(const io_pwm_dev_t *dev)
+static enum uls_status stm32_start(const io_pwm_dev_t *dev, uint32_t channel, uint8_t duty_pct)
 {
     const struct io_pwm_stm32_config *config = dev->config;
 
-    HAL_TIM_PWM_Stop(config->hw_handle, config->channel);
+    uint32_t hal_channel;
+    if (!to_hal_channel(channel, &hal_channel)) {
+        return ULS_STATUS_ERROR;
+    }
+
+    uint32_t period = __HAL_TIM_GET_AUTORELOAD(config->hw_handle) + 1;
+    __HAL_TIM_SET_COMPARE(config->hw_handle, hal_channel, period * duty_pct / 100);
+
+    HAL_StatusTypeDef status = HAL_TIM_PWM_Start(config->hw_handle, hal_channel);
+    ULYSSES_ASSERT(status == HAL_OK, "PWM channel must not be running");
+
+    return ULS_STATUS_OK;
+}
+
+static enum uls_status stm32_stop(const io_pwm_dev_t *dev, uint32_t channel)
+{
+    const struct io_pwm_stm32_config *config = dev->config;
+
+    uint32_t hal_channel;
+    if (!to_hal_channel(channel, &hal_channel)) {
+        return ULS_STATUS_ERROR;
+    }
+
+    HAL_TIM_PWM_Stop(config->hw_handle, hal_channel);
+
+    return ULS_STATUS_OK;
 }
 
 static const struct io_pwm_ops stm32_pwm_ops = {
