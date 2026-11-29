@@ -1,5 +1,6 @@
 #include "imu_icm40609d.h"
 #include "dev/imu/imu.h"
+#include "ulysses/conversion.h"
 #include "ulysses/io/delay.h"
 #include "ulysses/io/spi.h"
 #include "ulysses/status.h"
@@ -29,7 +30,6 @@
 
 // Physical conversion constants
 #define GRAVITY_MPS2 (9.80665f)
-#define DEG_TO_RAD (3.141592653589793f / 180.0f)
 
 // Register addresses
 #define ICM_REG_DEVICE_CONFIG (0x11U)
@@ -175,7 +175,7 @@ static void init_scale(const struct dev_imu_icm40609d_config *config,
         ICM_GYRO_MAX_FSR_DPS / (1U << config->gyro_fsr); // Full scale range in degrees per second
 
     data->accel_scale = accel_fsr_g * GRAVITY_MPS2 / ICM_RAW_HALF_RANGE;
-    data->gyro_scale = gyro_fsr_dps * DEG_TO_RAD / ICM_RAW_HALF_RANGE;
+    data->gyro_scale = deg_to_rad(gyro_fsr_dps) / ICM_RAW_HALF_RANGE;
 }
 
 // Data parsing
