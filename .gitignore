@@ -9,7 +9,6 @@ __pycache__/
 .vscode/*
 !.vscode/extensions.json
 !.vscode/launch.json
-!.vscode/settings.json
 
 # CMake
 build/
