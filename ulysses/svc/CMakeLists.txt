@@ -15,6 +15,8 @@ target_sources(ulysses_svc
         dev/gnss/gnss.c
         dev/imu/imu.c
         dev/imu/icm40609d/imu_icm40609d.c
+        dev/lidar/lidar.c
+        dev/lidar/vl53l4cx/lidar_vl53l4cx.c
         dev/mag/mag.c
         dev/mag/mmc5983/mag_mmc5983.c
         dev/status_led/status_led.c
