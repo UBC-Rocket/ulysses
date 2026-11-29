@@ -6,6 +6,35 @@
 
 #include "ulysses/status.h"
 
+/** @name ULog basic type strings */
+/** @{ */
+#define ULOG_TYPE_INT8 "int8_t"
+#define ULOG_TYPE_UINT8 "uint8_t"
+#define ULOG_TYPE_INT16 "int16_t"
+#define ULOG_TYPE_UINT16 "uint16_t"
+#define ULOG_TYPE_INT32 "int32_t"
+#define ULOG_TYPE_UINT32 "uint32_t"
+#define ULOG_TYPE_INT64 "int64_t"
+#define ULOG_TYPE_UINT64 "uint64_t"
+#define ULOG_TYPE_FLOAT "float"
+#define ULOG_TYPE_DOUBLE "double"
+#define ULOG_TYPE_BOOL "bool"
+#define ULOG_TYPE_CHAR "char"
+/** @} */
+
+/**
+ * @brief Starts a ULog format string
+ * @param name Unquoted format name
+ */
+#define ULOG_FORMAT_NAME(name) #name ":"
+
+/**
+ * @brief Adds a scalar or fixed-array field to a ULog format string
+ * @param type Type string literal. For arrays, append a literal count, as in ULOG_TYPE_FLOAT "[3]".
+ * @param name Unquoted field name
+ */
+#define ULOG_FIELD(type, name) type " " #name ";"
+
 /**
  * @brief Output callback for a ULog stream
  *
@@ -85,6 +114,43 @@ enum uls_status ulog_write_header(const struct ulog_writer *writer, uint64_t tim
  * @see ulog_writer
  */
 enum uls_status ulog_write_format(const struct ulog_writer *writer, const char *format);
+
+/**
+ * @brief Builds a scalar typed key for an I or M record
+ *
+ * Keep the output buffer separate from the input strings. The key can contain up to 255 bytes
+ * before the terminator. The buffer is filled only on success.
+ *
+ * @param type NUL-terminated basic ULog type, such as ULOG_TYPE_UINT64
+ * @param name NUL-terminated metadata name. Use ASCII letters, digits, underscores, hyphens, or
+ *             slashes.
+ * @param[out] key NUL-terminated typed key on success
+ * @param capacity Output buffer capacity in bytes, including room for the terminator
+ *
+ * @retval ULS_STATUS_OK Key was built
+ * @retval ULS_STATUS_INVALID_INPUT Empty or malformed component, or key exceeds 255 bytes
+ * @retval ULS_STATUS_NO_SPACE Output buffer is too small
+ */
+enum uls_status ulog_build_scalar_info_key(const char *type, const char *name, char *key,
+                                           uint32_t capacity);
+
+/**
+ * @brief Builds an array typed key for an I or M record
+ *
+ * Like ulog_build_scalar_info_key(), with an element count for the value or chunk.
+ *
+ * @param element_type NUL-terminated basic ULog element type, such as ULOG_TYPE_CHAR
+ * @param count Number of elements in the value or chunk
+ * @param name NUL-terminated metadata name
+ * @param[out] key NUL-terminated typed key on success
+ * @param capacity Output buffer capacity in bytes, including room for the terminator
+ *
+ * @retval ULS_STATUS_OK Key was built
+ * @retval ULS_STATUS_INVALID_INPUT Empty or malformed component, or key exceeds 255 bytes
+ * @retval ULS_STATUS_NO_SPACE Output buffer is too small
+ */
+enum uls_status ulog_build_vector_info_key(const char *element_type, uint32_t count,
+                                           const char *name, char *key, uint32_t capacity);
 
 /**
  * @brief Writes a ULog information record

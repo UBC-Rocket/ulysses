@@ -104,23 +104,29 @@ void test_file_header_and_flag_bits(void)
 
 void test_formats_and_information(void)
 {
-    const char schema[] = "sample:uint64_t timestamp;float value;";
+    const char schema[] = ULOG_FORMAT_NAME(sample) ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_FLOAT, value);
     const uint8_t value[] = {'t', 'e', 's', 't'};
+    char key[sizeof("char[4] name")];
     const uint8_t expected[] = "\x26\x00"
                                "Fsample:uint64_t timestamp;float value;"
                                "\x11\x00I\x0C"
                                "char[4] nametest";
 
     TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_format(&writer, schema));
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK,
-                      ulog_write_info(&writer, "char[4] name", value, sizeof(value)));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_build_vector_info_key(ULOG_TYPE_CHAR, sizeof(value),
+                                                                "name", key, sizeof(key)));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_info(&writer, key, value, sizeof(value)));
     assert_output(expected, sizeof(expected) - 1);
+
+    TEST_ASSERT_EQUAL_STRING("float[3] accel;", ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", accel));
 }
 
 void test_multi_information_records(void)
 {
     const uint8_t first[] = {'a', 'b'};
     const uint8_t continuation[] = {'c', 'd', 'e'};
+    char key[sizeof("char[3] report")];
     const uint8_t expected[] = "\x12\x00M\x00\x0E"
                                "char[2] reportab"
                                "\x13\x00M\x01\x0E"
@@ -128,13 +134,70 @@ void test_multi_information_records(void)
                                "\x10\x00M\x00\x0E"
                                "char[0] report";
 
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_info_multiple(&writer, false, "char[2] report",
-                                                              first, sizeof(first)));
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_info_multiple(&writer, true, "char[3] report",
-                                                              continuation, sizeof(continuation)));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_build_vector_info_key(ULOG_TYPE_CHAR, sizeof(first),
+                                                                "report", key, sizeof(key)));
     TEST_ASSERT_EQUAL(ULS_STATUS_OK,
-                      ulog_write_info_multiple(&writer, false, "char[0] report", NULL, 0));
+                      ulog_write_info_multiple(&writer, false, key, first, sizeof(first)));
+
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK,
+                      ulog_build_vector_info_key(ULOG_TYPE_CHAR, sizeof(continuation), "report",
+                                                 key, sizeof(key)));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_info_multiple(&writer, true, key, continuation,
+                                                              sizeof(continuation)));
+
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK,
+                      ulog_build_vector_info_key(ULOG_TYPE_CHAR, 0, "report", key, sizeof(key)));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_info_multiple(&writer, false, key, NULL, 0));
     assert_output(expected, sizeof(expected) - 1);
+}
+
+void test_information_key_builders(void)
+{
+    char key[sizeof("uint8_t[4294967295] samples")];
+
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_build_scalar_info_key(ULOG_TYPE_UINT32, "sys/build-id",
+                                                                key, sizeof(key)));
+    TEST_ASSERT_EQUAL_STRING("uint32_t sys/build-id", key);
+
+    TEST_ASSERT_EQUAL(
+        ULS_STATUS_NO_SPACE,
+        ulog_build_vector_info_key(ULOG_TYPE_UINT8, UINT32_MAX, "samples", key, sizeof(key) - 1));
+    TEST_ASSERT_EQUAL_STRING("uint32_t sys/build-id", key);
+
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_build_vector_info_key(ULOG_TYPE_UINT8, UINT32_MAX,
+                                                                "samples", key, sizeof(key)));
+    TEST_ASSERT_EQUAL_STRING("uint8_t[4294967295] samples", key);
+}
+
+void test_information_key_builder_limits(void)
+{
+    char name[252];
+    memset(name, 'n', sizeof(name) - 1);
+    name[251] = '\0';
+
+    char key[257];
+    memset(key, GUARD, sizeof(key));
+    uint32_t capacity = sizeof(key) - 1;
+
+    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
+                      ulog_build_scalar_info_key(ULOG_TYPE_CHAR, name, key, capacity));
+    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
+                      ulog_build_scalar_info_key(ULOG_TYPE_CHAR, "", key, capacity));
+    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
+                      ulog_build_vector_info_key(ULOG_TYPE_CHAR, 1, "bad name", key, capacity));
+    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
+                      ulog_build_scalar_info_key("char[4]", "name", key, capacity));
+
+    name[250] = '\0';
+    TEST_ASSERT_EQUAL(ULS_STATUS_NO_SPACE,
+                      ulog_build_scalar_info_key(ULOG_TYPE_CHAR, name, key, capacity - 1));
+    TEST_ASSERT_EACH_EQUAL_HEX8(GUARD, key, sizeof(key));
+
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK,
+                      ulog_build_scalar_info_key(ULOG_TYPE_CHAR, name, key, capacity));
+    TEST_ASSERT_EQUAL_HEX8_ARRAY("char ", key, 5);
+    TEST_ASSERT_EQUAL_MEMORY(name, key + 5, sizeof(name) - 1);
+    TEST_ASSERT_EQUAL_HEX8(GUARD, key[capacity]);
 }
 
 void test_current_parameters(void)
@@ -466,6 +529,8 @@ int main(void)
     RUN_TEST(test_file_header_and_flag_bits);
     RUN_TEST(test_formats_and_information);
     RUN_TEST(test_multi_information_records);
+    RUN_TEST(test_information_key_builders);
+    RUN_TEST(test_information_key_builder_limits);
     RUN_TEST(test_current_parameters);
     RUN_TEST(test_default_parameters);
     RUN_TEST(test_subscription_and_sample);

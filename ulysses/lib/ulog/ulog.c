@@ -11,8 +11,8 @@
 #define FLAG_BITS_SIZE (40)
 #define PARAMETER_VALUE_SIZE (4)
 
-static const char int32_type[] = "int32_t ";
-static const char float_type[] = "float ";
+static const char int32_type[] = ULOG_TYPE_INT32 " ";
+static const char float_type[] = ULOG_TYPE_FLOAT " ";
 
 static_assert(sizeof(float) == 4, "floats must be 4 bytes wide");
 
@@ -70,6 +70,33 @@ static inline uint32_t valid_name_length(const char *name, uint32_t max_length)
         length++;
     }
     return name[length] == '\0' ? length : 0;
+}
+
+static enum uls_status build_info_key(const char *type, const char *name, const char *array_suffix,
+                                      uint32_t suffix_length, char *key, uint32_t capacity)
+{
+    ULYSSES_ASSERT(type != NULL, "ulog information type must not be NULL");
+    ULYSSES_ASSERT(name != NULL, "ulog information name must not be NULL");
+    ULYSSES_ASSERT(key != NULL, "ulog information key output must not be NULL");
+
+    uint32_t type_length = valid_name_length(type, UINT8_MAX);
+    uint32_t name_length = valid_name_length(name, UINT8_MAX);
+    uint32_t name_offset = type_length + suffix_length + 1;
+    uint32_t key_length = name_offset + name_length;
+    if (type_length == 0 || name_length == 0 || key_length > UINT8_MAX) {
+        return ULS_STATUS_INVALID_INPUT;
+    }
+
+    if (capacity <= key_length) {
+        return ULS_STATUS_NO_SPACE;
+    }
+
+    memcpy(key, type, type_length);
+    memcpy(key + type_length, array_suffix, suffix_length);
+    key[name_offset - 1] = ' ';
+    memcpy(key + name_offset, name, name_length + 1);
+
+    return ULS_STATUS_OK;
 }
 
 static enum uls_status write_info_record(const struct ulog_writer *writer, uint8_t record_type,
@@ -180,6 +207,29 @@ enum uls_status ulog_write_format(const struct ulog_writer *writer, const char *
     write_record_header(header, (uint16_t)length, 'F');
 
     return write_prefixed_bytes(writer, header, sizeof(header), format, length);
+}
+
+enum uls_status ulog_build_scalar_info_key(const char *type, const char *name, char *key,
+                                           uint32_t capacity)
+{
+    return build_info_key(type, name, "", 0, key, capacity);
+}
+
+enum uls_status ulog_build_vector_info_key(const char *element_type, uint32_t count,
+                                           const char *name, char *key, uint32_t capacity)
+{
+    char suffix[12];
+
+    uint32_t start = sizeof(suffix);
+    suffix[--start] = ']';
+    do {
+        suffix[--start] = '0' + count % 10;
+        count /= 10;
+    } while (count != 0);
+    suffix[--start] = '[';
+
+    return build_info_key(element_type, name, suffix + start, sizeof(suffix) - start, key,
+                          capacity);
 }
 
 enum uls_status ulog_write_info(const struct ulog_writer *writer, const char *key,
