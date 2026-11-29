@@ -79,29 +79,24 @@ struct dev_imu_icm40609d_data {
 };
 
 /**
- * @brief Resets the ICM40609D, verifies its identity,
- *        configures its interface and enables both
+ * @brief Resets the ICM40609D, verifies its identity, configures its interface and enables both
  *        sensors in low-noise mode
  *
- * Blocks during SPI transfers and startup delays.
- * Intended to be called before the scheduler starts.
+ * Blocks during SPI transfers and startup delays. Intended to be called before the scheduler starts.
  *
- * Initialization must not overlap reads or callbacks.
- * Each IMU instance must have its own runtime storage.
+ * Initialization must not overlap reads or callbacks. Each IMU instance must have its own runtime
+ * storage.
  *
- * config and data must remain valid while the IMU is
- * used, and config must remain unchanged.
+ * config and data must remain valid while the IMU is used, and config must remain unchanged.
  *
- * Successful initialization does not guarantee that
- * the first valid measurement is available.
+ * Successful initialization does not guarantee that the first valid measurement is available.
  *
  * @param[out] imu Non-NULL IMU to initialize
- * @param config Non-NULL configuration with an initialized
- *               SPI device and supported FSR and ODR values
+ * @param config Non-NULL configuration with an initialized SPI device and supported FSR and ODR
+ *               values
  * @param[out] data Non-NULL storage for runtime state
  *
- * @return ULS_STATUS_OK on success, ULS_STATUS_ERROR
- *         if identity or register verification fails,
+ * @return ULS_STATUS_OK on success, ULS_STATUS_ERROR if identity or register verification fails,
  *         otherwise an ULS_STATUS_* transfer error code
  */
 enum uls_status dev_imu_icm40609d_init(dev_imu_t *imu,
