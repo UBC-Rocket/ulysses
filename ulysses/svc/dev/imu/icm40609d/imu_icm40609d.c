@@ -5,6 +5,7 @@
 #include "ulysses/io/spi.h"
 #include "ulysses/status.h"
 #include "ulysses/lib/assert.h"
+#include "ulysses/lib/math.h"
 #include "ulysses/svc/dev/imu.h"
 
 #include <stdint.h>
@@ -27,9 +28,6 @@
 #define ICM_ACCEL_MAX_FSR_G (32.0f)
 #define ICM_GYRO_MAX_FSR_DPS (2000.0f)
 #define ICM_RAW_HALF_RANGE (32768.0f)
-
-// Physical conversion constants
-#define GRAVITY_MPS2 (9.80665f)
 
 // Register addresses
 #define ICM_REG_DEVICE_CONFIG (0x11U)

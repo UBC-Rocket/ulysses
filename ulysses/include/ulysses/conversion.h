@@ -2,6 +2,7 @@
 #define ULYSSES_CONVERSION
 
 #include <stddef.h>
+#include "ulysses/lib/math.h"
 
 /**
  * @brief Converts minutes to microseconds
@@ -24,7 +25,7 @@ static inline float minutes_to_us(float minutes)
  */
 static inline float deg_to_rad(float degrees)
 {
-    return degrees * (3.141592653589793f / 180.0f);
+    return degrees * (PI / 180.0f);
 }
 
 #endif // ULYSSES_CONVERSION

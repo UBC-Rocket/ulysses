@@ -3,6 +3,12 @@
 
 #include <stddef.h>
 
+/** @brief Standard gravitational acceleration in meters per second squared */
+#define GRAVITY_MPS2 (9.80665f)
+
+/** @brief PI */
+#define PI (3.141592653589793f)
+
 static inline size_t min(size_t a, size_t b)
 {
     return a < b ? a : b;
