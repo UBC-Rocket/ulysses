@@ -124,7 +124,7 @@
                 "lifecycleManagedByParent": true,
                 "launches": [
                     {
-                        "name": "CM4 (LD)"
+                        "name": "CM4 (AD)"
                     }
                 ]
             },
