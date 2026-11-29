@@ -47,15 +47,15 @@ void test_buffer_reads(void)
     TEST_ASSERT_EQUAL_HEX32(0xFBFCFDFE, buffer_read_int32_be(large_bytes));
 
     // HACK: Unity requires 64 bit support, this is done for better portability
-    TEST_ASSERT_TRUE(buffer_read_uint64_le(small_bytes) == UINT64_C(0x0807060504030201));
-    TEST_ASSERT_TRUE(buffer_read_uint64_be(small_bytes) == UINT64_C(0x0102030405060708));
-    TEST_ASSERT_TRUE(buffer_read_int64_le(small_bytes) == INT64_C(0x0807060504030201));
-    TEST_ASSERT_TRUE(buffer_read_int64_be(small_bytes) == INT64_C(0x0102030405060708));
+    TEST_ASSERT_TRUE(buffer_read_uint64_le(small_bytes) == 0x0807060504030201);
+    TEST_ASSERT_TRUE(buffer_read_uint64_be(small_bytes) == 0x0102030405060708);
+    TEST_ASSERT_TRUE(buffer_read_int64_le(small_bytes) == 0x0807060504030201);
+    TEST_ASSERT_TRUE(buffer_read_int64_be(small_bytes) == 0x0102030405060708);
 
-    TEST_ASSERT_TRUE(buffer_read_uint64_le(large_bytes) == UINT64_C(0xFAF9F8F7FEFDFCFB));
-    TEST_ASSERT_TRUE(buffer_read_uint64_be(large_bytes) == UINT64_C(0xFBFCFDFEF7F8F9FA));
-    TEST_ASSERT_TRUE(buffer_read_int64_le(large_bytes) == -INT64_C(0x0506070801020305));
-    TEST_ASSERT_TRUE(buffer_read_int64_be(large_bytes) == -INT64_C(0x0403020108070606));
+    TEST_ASSERT_TRUE(buffer_read_uint64_le(large_bytes) == 0xFAF9F8F7FEFDFCFB);
+    TEST_ASSERT_TRUE(buffer_read_uint64_be(large_bytes) == 0xFBFCFDFEF7F8F9FA);
+    TEST_ASSERT_TRUE(buffer_read_int64_le(large_bytes) == -0x0506070801020305);
+    TEST_ASSERT_TRUE(buffer_read_int64_be(large_bytes) == -0x0403020108070606);
 }
 
 void test_buffer_writes(void)
@@ -117,8 +117,8 @@ void test_buffer_writes_64(void)
 {
     const uint8_t expected_le[] = {0xA5, 0xC8, 0xC6, 0xC5, 0xC4, 0xC3, 0xC2, 0xC1, 0xC0, 0x5A};
     const uint8_t expected_be[] = {0xA5, 0xC0, 0xC1, 0xC2, 0xC3, 0xC4, 0xC5, 0xC6, 0xC8, 0x5A};
-    const uint64_t unsigned_value = UINT64_C(0xC0C1C2C3C4C5C6C8);
-    const int64_t signed_value = -INT64_C(0x3F3E3D3C3B3A3938);
+    const uint64_t unsigned_value = 0xC0C1C2C3C4C5C6C8;
+    const int64_t signed_value = -0x3F3E3D3C3B3A3938;
     uint8_t data[10] = {[0] = 0xA5, [9] = 0x5A};
 
     buffer_write_uint64_le(data + 1, unsigned_value);

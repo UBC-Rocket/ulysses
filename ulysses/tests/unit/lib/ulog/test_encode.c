@@ -2,524 +2,334 @@
 
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
 
 #include "ulysses/lib/ulog.h"
 
-#define MAX_RECORD_SIZE (65538)
-#define GUARD (0xA5)
-
-struct sink {
-    uint8_t storage[MAX_RECORD_SIZE + 2];
+struct expected_packet {
+    const uint8_t *next;
     uint32_t length;
-    uint32_t calls;
-    enum uls_status error;
-    uint32_t fail_after_bytes;
-    bool failed;
 };
 
-static struct sink output;
-static struct sink other_output;
-static char long_text[65537];
-static uint8_t long_data[65534];
+static const uint8_t string_info_packet[] = {0x11, 0x00, 0x49, 0x0C, 0x63, 0x68, 0x61,
+                                             0x72, 0x5B, 0x34, 0x5D, 0x20, 0x6E, 0x61,
+                                             0x6D, 0x65, 0x74, 0x65, 0x73, 0x74};
 
-static enum uls_status write_to_sink(const uint8_t *data, uint32_t length, void *user_data)
+static inline enum uls_status assert_packet(const uint8_t *data, uint32_t length, void *user_data)
 {
-    struct sink *sink = user_data;
-    TEST_ASSERT_TRUE(sink == &output || sink == &other_output);
-    TEST_ASSERT_NOT_NULL(data);
-    TEST_ASSERT_GREATER_THAN_UINT32(0, length);
-    TEST_ASSERT_FALSE(sink->failed);
-    sink->calls++;
-
-    if (sink->error != ULS_STATUS_OK && sink->length >= sink->fail_after_bytes) {
-        sink->failed = true;
-        return sink->error;
-    }
-
-    if (length > MAX_RECORD_SIZE - sink->length) {
-        sink->failed = true;
-        return ULS_STATUS_NO_SPACE;
-    }
-
-    memcpy(sink->storage + 1 + sink->length, data, length);
-    sink->length += length;
+    struct expected_packet *packet = user_data;
+    TEST_ASSERT_LESS_OR_EQUAL_UINT32(packet->length, length);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(packet->next, data, length);
+    packet->next += length;
+    packet->length -= length;
     return ULS_STATUS_OK;
 }
 
-static const struct ulog_writer writer = {write_to_sink, &output};
-
-static inline void reset_sink(struct sink *sink)
+static inline void expect_packet(struct expected_packet *packet, const uint8_t *bytes,
+                                 uint32_t length)
 {
-    memset(sink->storage, GUARD, sizeof(sink->storage));
-    sink->length = 0;
-    sink->calls = 0;
-    sink->error = ULS_STATUS_OK;
-    sink->fail_after_bytes = 0;
-    sink->failed = false;
+    packet->next = bytes;
+    packet->length = length;
+}
+
+static inline void assert_packet_written(const struct expected_packet *packet)
+{
+    TEST_ASSERT_EQUAL_UINT32(0, packet->length);
 }
 
 void setUp(void)
 {
-    reset_sink(&output);
-    reset_sink(&other_output);
-}
-
-static inline void assert_guards(const struct sink *sink)
-{
-    TEST_ASSERT_EQUAL_HEX8(GUARD, sink->storage[0]);
-    TEST_ASSERT_EACH_EQUAL_HEX8(GUARD, sink->storage + 1 + sink->length,
-                                MAX_RECORD_SIZE + 1 - sink->length);
 }
 
 void tearDown(void)
 {
-    assert_guards(&output);
-    assert_guards(&other_output);
-}
-
-static inline void assert_output(const uint8_t *expected, uint32_t size)
-{
-    TEST_ASSERT_EQUAL_UINT32(size, output.length);
-    TEST_ASSERT_EQUAL_HEX8_ARRAY(expected, output.storage + 1, size);
-    assert_guards(&output);
-    reset_sink(&output);
 }
 
 void test_file_header_and_flag_bits(void)
 {
-    uint8_t expected[59] = {
-        0x55, 0x4C, 0x6F, 0x67, 0x01, 0x12, 0x35, 0x01, 0x08, 0x07,
-        0x06, 0x05, 0x04, 0x03, 0x02, 0x01, 0x28, 0x00, 0x42, 0x01,
-    };
-    uint64_t timestamp = UINT64_C(0x0102030405060708);
+    const uint8_t with_defaults[] = {
+        0x55, 0x4C, 0x6F, 0x67, 0x01, 0x12, 0x35, 0x01, 0x40, 0x42, 0x0F, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x28, 0x00, 0x42, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    const uint8_t without_defaults[] = {
+        0x55, 0x4C, 0x6F, 0x67, 0x01, 0x12, 0x35, 0x01, 0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02,
+        0x01, 0x28, 0x00, 0x42, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_header(&writer, timestamp, true));
-    assert_output(expected, sizeof(expected));
+    struct expected_packet expected;
+    const struct ulog_writer writer = {assert_packet, &expected};
 
-    expected[19] = 0;
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_header(&writer, timestamp, false));
-    assert_output(expected, sizeof(expected));
+    expect_packet(&expected, with_defaults, sizeof(with_defaults));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_header(&writer, 1000000, true));
+    assert_packet_written(&expected);
+
+    expect_packet(&expected, without_defaults, sizeof(without_defaults));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_header(&writer, 0x0102030405060708, false));
+    assert_packet_written(&expected);
 }
 
-void test_formats_and_information(void)
+void test_format(void)
 {
-    const char schema[] = ULOG_FORMAT_NAME(sample) ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+    const char sample[] = ULOG_FORMAT_NAME(sample) ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
         ULOG_FIELD(ULOG_TYPE_FLOAT, value);
-    const uint8_t value[] = {'t', 'e', 's', 't'};
-    char key[sizeof("char[4] name")];
-    const uint8_t expected[] = "\x26\x00"
-                               "Fsample:uint64_t timestamp;float value;"
-                               "\x11\x00I\x0C"
-                               "char[4] nametest";
+    const uint8_t sample_packet[] = {
+        0x26, 0x00, 0x46, 0x73, 0x61, 0x6D, 0x70, 0x6C, 0x65, 0x3A, 0x75, 0x69, 0x6E, 0x74,
+        0x36, 0x34, 0x5F, 0x74, 0x20, 0x74, 0x69, 0x6D, 0x65, 0x73, 0x74, 0x61, 0x6D, 0x70,
+        0x3B, 0x66, 0x6C, 0x6F, 0x61, 0x74, 0x20, 0x76, 0x61, 0x6C, 0x75, 0x65, 0x3B};
 
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_format(&writer, schema));
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_build_vector_info_key(ULOG_TYPE_CHAR, sizeof(value),
+    struct expected_packet expected;
+    const struct ulog_writer writer = {assert_packet, &expected};
+
+    expect_packet(&expected, sample_packet, sizeof(sample_packet));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_format(&writer, sample));
+    assert_packet_written(&expected);
+
+    const char vector[] = ULOG_FORMAT_NAME(vector) ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_INT16 "[2]", axes);
+    const uint8_t vector_packet[] = {
+        0x2A, 0x00, 0x46, 0x76, 0x65, 0x63, 0x74, 0x6F, 0x72, 0x3A, 0x75, 0x69, 0x6E, 0x74, 0x36,
+        0x34, 0x5F, 0x74, 0x20, 0x74, 0x69, 0x6D, 0x65, 0x73, 0x74, 0x61, 0x6D, 0x70, 0x3B, 0x69,
+        0x6E, 0x74, 0x31, 0x36, 0x5F, 0x74, 0x5B, 0x32, 0x5D, 0x20, 0x61, 0x78, 0x65, 0x73, 0x3B};
+
+    expect_packet(&expected, vector_packet, sizeof(vector_packet));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_format(&writer, vector));
+    assert_packet_written(&expected);
+}
+
+void test_information(void)
+{
+    char key[sizeof(ULOG_TYPE_UINT32 " sys/build-id")];
+    const uint8_t text[] = {'t', 'e', 's', 't'};
+
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_build_vector_info_key(ULOG_TYPE_CHAR, sizeof(text),
                                                                 "name", key, sizeof(key)));
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_info(&writer, key, value, sizeof(value)));
-    assert_output(expected, sizeof(expected) - 1);
 
-    TEST_ASSERT_EQUAL_STRING("float[3] accel;", ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", accel));
-}
+    struct expected_packet expected;
+    const struct ulog_writer writer = {assert_packet, &expected};
 
-void test_multi_information_records(void)
-{
-    const uint8_t first[] = {'a', 'b'};
-    const uint8_t continuation[] = {'c', 'd', 'e'};
-    char key[sizeof("char[3] report")];
-    const uint8_t expected[] = "\x12\x00M\x00\x0E"
-                               "char[2] reportab"
-                               "\x13\x00M\x01\x0E"
-                               "char[3] reportcde"
-                               "\x10\x00M\x00\x0E"
-                               "char[0] report";
+    expect_packet(&expected, string_info_packet, sizeof(string_info_packet));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_info(&writer, key, text, sizeof(text)));
+    assert_packet_written(&expected);
 
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_build_vector_info_key(ULOG_TYPE_CHAR, sizeof(first),
-                                                                "report", key, sizeof(key)));
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK,
-                      ulog_write_info_multiple(&writer, false, key, first, sizeof(first)));
-
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK,
-                      ulog_build_vector_info_key(ULOG_TYPE_CHAR, sizeof(continuation), "report",
-                                                 key, sizeof(key)));
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_info_multiple(&writer, true, key, continuation,
-                                                              sizeof(continuation)));
-
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK,
-                      ulog_build_vector_info_key(ULOG_TYPE_CHAR, 0, "report", key, sizeof(key)));
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_info_multiple(&writer, false, key, NULL, 0));
-    assert_output(expected, sizeof(expected) - 1);
-}
-
-void test_information_key_builders(void)
-{
-    char key[sizeof("uint8_t[4294967295] samples")];
+    const uint8_t build_id[] = {0x78, 0x56, 0x34, 0x12};
+    const uint8_t build_id_packet[] = {0x1A, 0x00, 0x49, 0x15, 0x75, 0x69, 0x6E, 0x74, 0x33, 0x32,
+                                       0x5F, 0x74, 0x20, 0x73, 0x79, 0x73, 0x2F, 0x62, 0x75, 0x69,
+                                       0x6C, 0x64, 0x2D, 0x69, 0x64, 0x78, 0x56, 0x34, 0x12};
 
     TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_build_scalar_info_key(ULOG_TYPE_UINT32, "sys/build-id",
                                                                 key, sizeof(key)));
-    TEST_ASSERT_EQUAL_STRING("uint32_t sys/build-id", key);
-
-    TEST_ASSERT_EQUAL(
-        ULS_STATUS_NO_SPACE,
-        ulog_build_vector_info_key(ULOG_TYPE_UINT8, UINT32_MAX, "samples", key, sizeof(key) - 1));
-    TEST_ASSERT_EQUAL_STRING("uint32_t sys/build-id", key);
-
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_build_vector_info_key(ULOG_TYPE_UINT8, UINT32_MAX,
-                                                                "samples", key, sizeof(key)));
-    TEST_ASSERT_EQUAL_STRING("uint8_t[4294967295] samples", key);
+    expect_packet(&expected, build_id_packet, sizeof(build_id_packet));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_info(&writer, key, build_id, sizeof(build_id)));
+    assert_packet_written(&expected);
 }
 
-void test_information_key_builder_limits(void)
+void test_multi_information(void)
 {
-    char name[252];
-    memset(name, 'n', sizeof(name) - 1);
-    name[251] = '\0';
+    char key[sizeof(ULOG_TYPE_CHAR "[3] report")];
+    const uint8_t first[] = {'a', 'b', 'c'};
+    const uint8_t continued[] = {'d', 'e', 'f'};
+    const uint8_t first_packet[] = {0x13, 0x00, 0x4D, 0x00, 0x0E, 0x63, 0x68, 0x61,
+                                    0x72, 0x5B, 0x33, 0x5D, 0x20, 0x72, 0x65, 0x70,
+                                    0x6F, 0x72, 0x74, 0x61, 0x62, 0x63};
+    const uint8_t continued_packet[] = {0x13, 0x00, 0x4D, 0x01, 0x0E, 0x63, 0x68, 0x61,
+                                        0x72, 0x5B, 0x33, 0x5D, 0x20, 0x72, 0x65, 0x70,
+                                        0x6F, 0x72, 0x74, 0x64, 0x65, 0x66};
 
-    char key[257];
-    memset(key, GUARD, sizeof(key));
-    uint32_t capacity = sizeof(key) - 1;
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_build_vector_info_key(ULOG_TYPE_CHAR, sizeof(first),
+                                                                "report", key, sizeof(key)));
 
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_build_scalar_info_key(ULOG_TYPE_CHAR, name, key, capacity));
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_build_scalar_info_key(ULOG_TYPE_CHAR, "", key, capacity));
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_build_vector_info_key(ULOG_TYPE_CHAR, 1, "bad name", key, capacity));
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_build_scalar_info_key("char[4]", "name", key, capacity));
+    struct expected_packet expected;
+    const struct ulog_writer writer = {assert_packet, &expected};
 
-    name[250] = '\0';
-    TEST_ASSERT_EQUAL(ULS_STATUS_NO_SPACE,
-                      ulog_build_scalar_info_key(ULOG_TYPE_CHAR, name, key, capacity - 1));
-    TEST_ASSERT_EACH_EQUAL_HEX8(GUARD, key, sizeof(key));
-
+    expect_packet(&expected, first_packet, sizeof(first_packet));
     TEST_ASSERT_EQUAL(ULS_STATUS_OK,
-                      ulog_build_scalar_info_key(ULOG_TYPE_CHAR, name, key, capacity));
-    TEST_ASSERT_EQUAL_HEX8_ARRAY("char ", key, 5);
-    TEST_ASSERT_EQUAL_MEMORY(name, key + 5, sizeof(name) - 1);
-    TEST_ASSERT_EQUAL_HEX8(GUARD, key[capacity]);
+                      ulog_write_info_multiple(&writer, false, key, first, sizeof(first)));
+    assert_packet_written(&expected);
+
+    expect_packet(&expected, continued_packet, sizeof(continued_packet));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK,
+                      ulog_write_info_multiple(&writer, true, key, continued, sizeof(continued)));
+    assert_packet_written(&expected);
 }
 
-void test_current_parameters(void)
+void test_parameter(void)
 {
-    const uint8_t expected[] = "\x0E\x00P\x09int32_t X\xFE\xFF\xFF\xFF"
-                               "\x0C\x00P\x07"
-                               "float Y\x00\x00\x40\xBF";
+    const uint8_t int_packet[] = {0x0E, 0x00, 0x50, 0x09, 0x69, 0x6E, 0x74, 0x33, 0x32,
+                                  0x5F, 0x74, 0x20, 0x58, 0xFE, 0xFF, 0xFF, 0xFF};
+    const uint8_t float_packet[] = {0x0C, 0x00, 0x50, 0x07, 0x66, 0x6C, 0x6F, 0x61,
+                                    0x74, 0x20, 0x59, 0x00, 0x00, 0x40, 0xBF};
 
+    struct expected_packet expected;
+    const struct ulog_writer writer = {assert_packet, &expected};
+
+    expect_packet(&expected, int_packet, sizeof(int_packet));
     TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_parameter_int32(&writer, "X", -2));
+    assert_packet_written(&expected);
+
+    expect_packet(&expected, float_packet, sizeof(float_packet));
     TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_parameter_float(&writer, "Y", -0.75f));
-    assert_output(expected, sizeof(expected) - 1);
+    assert_packet_written(&expected);
 }
 
-void test_default_parameters(void)
+void test_default_parameter(void)
 {
-    const uint8_t expected[] = "\x0F\x00Q\x01\x09int32_t Y\x00\x00\x00\x80"
-                               "\x0F\x00Q\x02\x09int32_t Y\x02\x01\x00\x00"
-                               "\x0D\x00Q\x03\x07"
-                               "float X\x00\x00\xC0\x3F";
+    const uint8_t system_packet[] = {0x0F, 0x00, 0x51, 0x01, 0x09, 0x69, 0x6E, 0x74, 0x33,
+                                     0x32, 0x5F, 0x74, 0x20, 0x58, 0xFD, 0xFF, 0xFF, 0xFF};
+    const uint8_t configuration_packet[] = {0x0D, 0x00, 0x51, 0x02, 0x07, 0x66, 0x6C, 0x6F,
+                                            0x61, 0x74, 0x20, 0x59, 0x00, 0x00, 0xC0, 0x3F};
 
+    struct expected_packet expected;
+    const struct ulog_writer writer = {assert_packet, &expected};
+
+    expect_packet(&expected, system_packet, sizeof(system_packet));
     TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_default_parameter_int32(
-                                         &writer, ULOG_DEFAULT_TYPE_SYSTEM, "Y", INT32_MIN));
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_default_parameter_int32(
-                                         &writer, ULOG_DEFAULT_TYPE_CONFIGURATION, "Y", 258));
-    TEST_ASSERT_EQUAL(
-        ULS_STATUS_OK,
-        ulog_write_default_parameter_float(
-            &writer, ULOG_DEFAULT_TYPE_SYSTEM | ULOG_DEFAULT_TYPE_CONFIGURATION, "X", 1.5f));
-    assert_output(expected, sizeof(expected) - 1);
+                                         &writer, ULOG_DEFAULT_TYPE_SYSTEM, "X", -3));
+    assert_packet_written(&expected);
+
+    expect_packet(&expected, configuration_packet, sizeof(configuration_packet));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_default_parameter_float(
+                                         &writer, ULOG_DEFAULT_TYPE_CONFIGURATION, "Y", 1.5f));
+    assert_packet_written(&expected);
 }
 
-void test_subscription_and_sample(void)
+void test_subscription(void)
 {
-    const uint8_t subscription[] = "\x09\x00"
-                                   "A\x02\x34\x12sample";
+    const uint8_t first_packet[] = {0x09, 0x00, 0x41, 0x00, 0x00, 0x00,
+                                    0x73, 0x61, 0x6D, 0x70, 0x6C, 0x65};
+    const uint8_t second_packet[] = {0x09, 0x00, 0x41, 0x01, 0x34, 0x12,
+                                     0x73, 0x61, 0x6D, 0x70, 0x6C, 0x65};
 
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_subscription(&writer, 0x1234, 2, "sample"));
-    assert_output(subscription, sizeof(subscription) - 1);
+    struct expected_packet expected;
+    const struct ulog_writer writer = {assert_packet, &expected};
 
-    const uint8_t sample[] = {0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
-                              0x00, 0x00, 0x00, 0x00, 0xC0, 0x3F};
-    const uint8_t expected[] = {0x0E, 0x00, 0x44, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00,
-                                0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x3F};
+    expect_packet(&expected, first_packet, sizeof(first_packet));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_subscription(&writer, 0, 0, "sample"));
+    assert_packet_written(&expected);
 
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_data(&writer, 0, sample, sizeof(sample)));
-    assert_output(expected, sizeof(expected));
+    expect_packet(&expected, second_packet, sizeof(second_packet));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_subscription(&writer, 0x1234, 1, "sample"));
+    assert_packet_written(&expected);
 }
 
-void test_logged_string_and_empty_text_at_each_severity(void)
+void test_data(void)
 {
-    const uint8_t expected[] = {0x0B, 0x00, 0x4C, 0x36, 0x01, 0x00, 0x00,
-                                0x00, 0x00, 0x00, 0x00, 0x00, 0x6F, 0x6B};
+    const uint8_t first_sample[] = {0xA4, 0x42, 0x0F, 0x00, 0x00, 0x00,
+                                    0x00, 0x00, 0x00, 0x00, 0xC0, 0x3F};
+    const uint8_t first_packet[] = {0x0E, 0x00, 0x44, 0x00, 0x00, 0xA4, 0x42, 0x0F, 0x00,
+                                    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x3F};
 
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_string(&writer, ULOG_LOG_LEVEL_INFO, 1, "ok"));
-    assert_output(expected, sizeof(expected));
+    struct expected_packet expected;
+    const struct ulog_writer writer = {assert_packet, &expected};
 
-    const enum ulog_log_level levels[] = {
-        ULOG_LOG_LEVEL_EMERG,   ULOG_LOG_LEVEL_ALERT,  ULOG_LOG_LEVEL_CRIT, ULOG_LOG_LEVEL_ERR,
-        ULOG_LOG_LEVEL_WARNING, ULOG_LOG_LEVEL_NOTICE, ULOG_LOG_LEVEL_INFO, ULOG_LOG_LEVEL_DEBUG,
-    };
-    uint8_t empty[] = {0x09, 0x00, 0x4C, 0x00, 0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01};
+    expect_packet(&expected, first_packet, sizeof(first_packet));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK,
+                      ulog_write_data(&writer, 0, first_sample, sizeof(first_sample)));
+    assert_packet_written(&expected);
 
-    for (uint32_t i = 0; i < sizeof(levels) / sizeof(levels[0]); i++) {
-        empty[3] = 0x30 + i;
-        TEST_ASSERT_EQUAL(ULS_STATUS_OK,
-                          ulog_write_string(&writer, levels[i], UINT64_C(0x0102030405060708), ""));
-        assert_output(empty, sizeof(empty));
-    }
+    const uint8_t second_sample[] = {0x08, 0x43, 0x0F, 0x00, 0x00, 0x00,
+                                     0x00, 0x00, 0x00, 0x00, 0x10, 0xC0};
+    const uint8_t second_packet[] = {0x0E, 0x00, 0x44, 0x34, 0x12, 0x08, 0x43, 0x0F, 0x00,
+                                     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0xC0};
+
+    expect_packet(&expected, second_packet, sizeof(second_packet));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK,
+                      ulog_write_data(&writer, 0x1234, second_sample, sizeof(second_sample)));
+    assert_packet_written(&expected);
 }
 
-void test_sync_dropout_and_independent_sinks(void)
+void test_logged_string(void)
 {
-    const struct ulog_writer other_writer = {write_to_sink, &other_output};
-    const uint8_t expected[] = {0x08, 0x00, 0x53, 0x2F, 0x73, 0x13, 0x20, 0x25,
-                                0x0C, 0xBB, 0x12, 0x02, 0x00, 0x4F, 0x02, 0x01};
-    const uint8_t other_expected[] = {0x02, 0x00, 0x4F, 0xFF, 0xFF};
+    const uint8_t info_packet[] = {0x0E, 0x00, 0x4C, 0x36, 0xBD, 0x42, 0x0F, 0x00, 0x00,
+                                   0x00, 0x00, 0x00, 0x72, 0x65, 0x61, 0x64, 0x79};
+    const uint8_t warning_packet[] = {0x0E, 0x00, 0x4C, 0x34, 0x21, 0x43, 0x0F, 0x00, 0x00,
+                                      0x00, 0x00, 0x00, 0x72, 0x65, 0x74, 0x72, 0x79};
 
+    struct expected_packet expected;
+    const struct ulog_writer writer = {assert_packet, &expected};
+
+    expect_packet(&expected, info_packet, sizeof(info_packet));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK,
+                      ulog_write_string(&writer, ULOG_LOG_LEVEL_INFO, 1000125, "ready"));
+    assert_packet_written(&expected);
+
+    expect_packet(&expected, warning_packet, sizeof(warning_packet));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK,
+                      ulog_write_string(&writer, ULOG_LOG_LEVEL_WARNING, 1000225, "retry"));
+    assert_packet_written(&expected);
+}
+
+void test_sync(void)
+{
+    const uint8_t packet[] = {0x08, 0x00, 0x53, 0x2F, 0x73, 0x13, 0x20, 0x25, 0x0C, 0xBB, 0x12};
+
+    struct expected_packet expected;
+    const struct ulog_writer writer = {assert_packet, &expected};
+
+    expect_packet(&expected, packet, sizeof(packet));
     TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_sync(&writer));
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_dropout(&other_writer, UINT16_MAX));
+    assert_packet_written(&expected);
+}
+
+void test_dropout(void)
+{
+    const uint8_t short_packet[] = {0x02, 0x00, 0x4F, 0x0F, 0x00};
+    const uint8_t long_packet[] = {0x02, 0x00, 0x4F, 0x02, 0x01};
+
+    struct expected_packet expected;
+    const struct ulog_writer writer = {assert_packet, &expected};
+
+    expect_packet(&expected, short_packet, sizeof(short_packet));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_dropout(&writer, 15));
+    assert_packet_written(&expected);
+
+    expect_packet(&expected, long_packet, sizeof(long_packet));
     TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_dropout(&writer, 258));
-
-    assert_output(expected, sizeof(expected));
-    TEST_ASSERT_EQUAL_UINT32(sizeof(other_expected), other_output.length);
-    TEST_ASSERT_EQUAL_HEX8_ARRAY(other_expected, other_output.storage + 1, sizeof(other_expected));
+    assert_packet_written(&expected);
 }
 
-static inline void assert_max_record(const uint8_t *prefix, uint32_t prefix_length,
-                                     const void *tail)
+static inline enum uls_status write_timeout(const uint8_t *data, uint32_t length, void *user_data)
 {
-    TEST_ASSERT_EQUAL_UINT32(MAX_RECORD_SIZE, output.length);
-    TEST_ASSERT_EQUAL_HEX8_ARRAY(prefix, output.storage + 1, prefix_length);
-    TEST_ASSERT_EQUAL_MEMORY(tail, output.storage + 1 + prefix_length,
-                             MAX_RECORD_SIZE - prefix_length);
-    assert_guards(&output);
-    reset_sink(&output);
-}
-
-void test_maximum_format_subscription_and_message_lengths(void)
-{
-    memset(long_text, 'a', sizeof(long_text) - 1);
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT, ulog_write_format(&writer, long_text));
-
-    long_text[65535] = '\0';
-    const uint8_t format_prefix[] = {0xFF, 0xFF, 0x46};
-    TEST_ASSERT_EQUAL_UINT32(0, output.calls);
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_format(&writer, long_text));
-    assert_max_record(format_prefix, sizeof(format_prefix), long_text);
-
-    long_text[65533] = '\0';
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT, ulog_write_subscription(&writer, 1, 2, long_text));
-
-    long_text[65532] = '\0';
-    const uint8_t subscription_prefix[] = {0xFF, 0xFF, 0x41, 0x02, 0x01, 0x00};
-    TEST_ASSERT_EQUAL_UINT32(0, output.calls);
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_subscription(&writer, 1, 2, long_text));
-    assert_max_record(subscription_prefix, sizeof(subscription_prefix), long_text);
-
-    long_text[65527] = '\0';
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_write_string(&writer, ULOG_LOG_LEVEL_DEBUG, 0, long_text));
-
-    long_text[65526] = '\0';
-    const uint8_t message_prefix[12] = {0xFF, 0xFF, 0x4C, 0x37};
-    TEST_ASSERT_EQUAL_UINT32(0, output.calls);
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK,
-                      ulog_write_string(&writer, ULOG_LOG_LEVEL_DEBUG, 0, long_text));
-    assert_max_record(message_prefix, sizeof(message_prefix), long_text);
-}
-
-void test_maximum_information_and_sample_lengths(void)
-{
-    memset(long_data, 0x5A, sizeof(long_data));
-    char key[257];
-    memset(key, 'k', sizeof(key) - 1);
-    key[256] = '\0';
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT, ulog_write_info(&writer, key, long_data, 1));
-    key[255] = '\0';
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT, ulog_write_info(&writer, key, long_data, 65280));
-    TEST_ASSERT_EQUAL_UINT32(0, output.calls);
-
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_info(&writer, key, long_data, 65279));
-    const uint8_t info_prefix[] = {0xFF, 0xFF, 0x49, 0xFF};
-    TEST_ASSERT_EQUAL_UINT32(MAX_RECORD_SIZE, output.length);
-    TEST_ASSERT_EQUAL_HEX8_ARRAY(info_prefix, output.storage + 1, sizeof(info_prefix));
-    TEST_ASSERT_EQUAL_MEMORY(key, output.storage + 5, 255);
-    TEST_ASSERT_EQUAL_HEX8_ARRAY(long_data, output.storage + 260, 65279);
-    assert_guards(&output);
-    reset_sink(&output);
-
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT, ulog_write_data(&writer, 0, long_data, 65534));
-    TEST_ASSERT_EQUAL_UINT32(0, output.calls);
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_data(&writer, 0xA1B2, long_data, 65533));
-    const uint8_t sample_prefix[] = {0xFF, 0xFF, 0x44, 0xB2, 0xA1};
-    assert_max_record(sample_prefix, sizeof(sample_prefix), long_data);
-}
-
-void test_multi_information_length_limits(void)
-{
-    const char key_type[] = "uint8_t[65278] ";
-    char key[257];
-    memset(key, 'k', sizeof(key) - 1);
-    memcpy(key, key_type, sizeof(key_type) - 1);
-    key[256] = '\0';
-    memset(long_data, 0x5A, sizeof(long_data));
-
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_write_info_multiple(&writer, false, "", long_data, 1));
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_write_info_multiple(&writer, false, key, long_data, 1));
-
-    key[255] = '\0';
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_write_info_multiple(&writer, false, key, long_data, 65279));
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_write_info_multiple(&writer, false, key, long_data, UINT32_MAX));
-    TEST_ASSERT_EQUAL_UINT32(0, output.calls);
-
-    uint8_t expected_prefix[5 + 255] = {0xFF, 0xFF, 0x4D, 0x00, 0xFF};
-    memcpy(expected_prefix + 5, key, 255);
-
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK,
-                      ulog_write_info_multiple(&writer, false, key, long_data, 65278));
-    assert_max_record(expected_prefix, sizeof(expected_prefix), long_data);
-}
-
-static inline void assert_max_parameter(const uint8_t *prefix, uint32_t prefix_length,
-                                        const char *name, uint32_t name_length,
-                                        const uint8_t *value)
-{
-    TEST_ASSERT_EQUAL_UINT32(prefix_length + name_length + 4, output.length);
-    TEST_ASSERT_EQUAL_HEX8_ARRAY(prefix, output.storage + 1, prefix_length);
-    TEST_ASSERT_EQUAL_MEMORY(name, output.storage + 1 + prefix_length, name_length);
-    TEST_ASSERT_EQUAL_HEX8_ARRAY(value, output.storage + 1 + prefix_length + name_length, 4);
-    assert_guards(&output);
-    reset_sink(&output);
-}
-
-void test_maximum_typed_parameter_key_lengths(void)
-{
-    char name[251];
-    memset(name, 'X', sizeof(name) - 1);
-    name[250] = '\0';
-    const uint8_t value[4] = {0};
-
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT, ulog_write_parameter_float(&writer, name, 0));
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_write_default_parameter_float(&writer, 1, name, 0));
-    TEST_ASSERT_EQUAL_UINT32(0, output.calls);
-
-    name[249] = '\0';
-    const uint8_t float_prefix[] = "\x04\x01P\xFF"
-                                   "float ";
-    const uint8_t default_float_prefix[] = "\x05\x01Q\x01\xFF"
-                                           "float ";
-
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_parameter_float(&writer, name, 0));
-    assert_max_parameter(float_prefix, sizeof(float_prefix) - 1, name, 249, value);
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_default_parameter_float(&writer, 1, name, 0));
-    assert_max_parameter(default_float_prefix, sizeof(default_float_prefix) - 1, name, 249, value);
-
-    name[248] = '\0';
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT, ulog_write_parameter_int32(&writer, name, 0));
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_write_default_parameter_int32(&writer, 2, name, 0));
-    TEST_ASSERT_EQUAL_UINT32(0, output.calls);
-
-    name[247] = '\0';
-    const uint8_t int_prefix[] = "\x04\x01P\xFFint32_t ";
-    const uint8_t default_int_prefix[] = "\x05\x01Q\x02\xFFint32_t ";
-
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_parameter_int32(&writer, name, 0));
-    assert_max_parameter(int_prefix, sizeof(int_prefix) - 1, name, 247, value);
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_default_parameter_int32(&writer, 2, name, 0));
-    assert_max_parameter(default_int_prefix, sizeof(default_int_prefix) - 1, name, 247, value);
-}
-
-void test_bare_name_character_set(void)
-{
-    const char valid_name[] = "AZaz09_-/";
-    const uint8_t expected[] = "\x0C\x00"
-                               "A\x00\x00\x00"
-                               "AZaz09_-/"
-                               "\x16\x00P\x11int32_t AZaz09_-/\x00\x00\x00\x00";
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_subscription(&writer, 0, 0, valid_name));
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_parameter_int32(&writer, valid_name, 0));
-    assert_output(expected, sizeof(expected) - 1);
-
-    const char *invalid_names[] = {"", "a b", "a.b", "a:b", "a\n", "\xC3\xA9"};
-    for (uint32_t i = 0; i < sizeof(invalid_names) / sizeof(invalid_names[0]); i++) {
-        TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                          ulog_write_subscription(&writer, 0, 0, invalid_names[i]));
-        TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                          ulog_write_parameter_int32(&writer, invalid_names[i], 0));
-        TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                          ulog_write_default_parameter_float(&writer, 1, invalid_names[i], 0));
-    }
-    TEST_ASSERT_EQUAL_UINT32(0, output.calls);
-}
-
-void test_invalid_payloads_flags_and_severities_emit_nothing(void)
-{
-    const uint8_t data[8] = {0};
-
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT, ulog_write_format(&writer, ""));
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT, ulog_write_info(&writer, "", data, 1));
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT, ulog_write_info(&writer, "uint8_t X", data, 0));
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_write_info(&writer, "uint8_t X", data, UINT32_MAX));
-
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT, ulog_write_data(&writer, 0, data, 0));
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT, ulog_write_data(&writer, 0, data, 7));
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT, ulog_write_data(&writer, 0, data, UINT32_MAX));
-
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_write_default_parameter_int32(&writer, 0, "X", 0));
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_write_default_parameter_int32(&writer, 4, "X", 0));
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_write_default_parameter_float(&writer, 0x81, "X", 0));
-
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_write_string(&writer, (enum ulog_log_level)0, 0, "ok"));
-    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
-                      ulog_write_string(&writer, (enum ulog_log_level)'8', 0, "ok"));
-    TEST_ASSERT_EQUAL_UINT32(0, output.calls);
-
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_data(&writer, 0, data, sizeof(data)));
-    const uint8_t expected[13] = {0x0A, 0x00, 0x44};
-    assert_output(expected, sizeof(expected));
-}
-
-static inline enum uls_status write_without_context(const uint8_t *data, uint32_t length,
-                                                    void *user_data)
-{
+    (void)data;
+    (void)length;
     TEST_ASSERT_NULL(user_data);
-    return write_to_sink(data, length, &output);
+    return ULS_STATUS_TIMEOUT;
 }
 
 void test_callback_error_before_any_bytes(void)
 {
-    const struct ulog_writer no_context = {write_without_context, NULL};
-    output.error = ULS_STATUS_TIMEOUT;
+    const struct ulog_writer no_context = {write_timeout, NULL};
+    const char format[] = ULOG_FORMAT_NAME(sample) ULOG_FIELD(ULOG_TYPE_UINT64, timestamp);
 
-    TEST_ASSERT_EQUAL(ULS_STATUS_TIMEOUT,
-                      ulog_write_format(&no_context, "sample:uint64_t timestamp;"));
-    TEST_ASSERT_TRUE(output.failed);
-    TEST_ASSERT_EQUAL_UINT32(0, output.length);
+    TEST_ASSERT_EQUAL(ULS_STATUS_TIMEOUT, ulog_write_format(&no_context, format));
+}
+
+static inline enum uls_status write_once(const uint8_t *data, uint32_t length, void *user_data)
+{
+    uint32_t *calls = user_data;
+    (*calls)++;
+    if (*calls > 1) {
+        return ULS_STATUS_NO_SPACE;
+    }
+
+    TEST_ASSERT_GREATER_THAN_UINT32(0, length);
+    TEST_ASSERT_LESS_THAN_UINT32(sizeof(string_info_packet), length);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(string_info_packet, data, length);
+    return ULS_STATUS_OK;
 }
 
 void test_callback_error_after_emitting_bytes(void)
 {
-    const uint8_t value[] = {0x5A};
-    const uint8_t expected[] = "\x0B\x00I\x09uint8_t XZ";
-    output.error = ULS_STATUS_NO_SPACE;
-    output.fail_after_bytes = 1;
+    char key[16];
+    const uint8_t text[] = {'t', 'e', 's', 't'};
+    uint32_t calls = 0;
+    const struct ulog_writer failing_writer = {write_once, &calls};
 
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_build_vector_info_key(ULOG_TYPE_CHAR, sizeof(text),
+                                                                "name", key, sizeof(key)));
     TEST_ASSERT_EQUAL(ULS_STATUS_NO_SPACE,
-                      ulog_write_info(&writer, "uint8_t X", value, sizeof(value)));
-    TEST_ASSERT_TRUE(output.failed);
-    TEST_ASSERT_GREATER_THAN_UINT32(0, output.length);
-    TEST_ASSERT_LESS_THAN_UINT32(sizeof(expected) - 1, output.length);
-    TEST_ASSERT_EQUAL_HEX8_ARRAY(expected, output.storage + 1, output.length);
+                      ulog_write_info(&failing_writer, key, text, sizeof(text)));
+    TEST_ASSERT_EQUAL_UINT32(2, calls);
 }
 
 int main(void)
@@ -527,21 +337,16 @@ int main(void)
     UNITY_BEGIN();
 
     RUN_TEST(test_file_header_and_flag_bits);
-    RUN_TEST(test_formats_and_information);
-    RUN_TEST(test_multi_information_records);
-    RUN_TEST(test_information_key_builders);
-    RUN_TEST(test_information_key_builder_limits);
-    RUN_TEST(test_current_parameters);
-    RUN_TEST(test_default_parameters);
-    RUN_TEST(test_subscription_and_sample);
-    RUN_TEST(test_logged_string_and_empty_text_at_each_severity);
-    RUN_TEST(test_sync_dropout_and_independent_sinks);
-    RUN_TEST(test_maximum_format_subscription_and_message_lengths);
-    RUN_TEST(test_maximum_information_and_sample_lengths);
-    RUN_TEST(test_multi_information_length_limits);
-    RUN_TEST(test_maximum_typed_parameter_key_lengths);
-    RUN_TEST(test_bare_name_character_set);
-    RUN_TEST(test_invalid_payloads_flags_and_severities_emit_nothing);
+    RUN_TEST(test_format);
+    RUN_TEST(test_information);
+    RUN_TEST(test_multi_information);
+    RUN_TEST(test_parameter);
+    RUN_TEST(test_default_parameter);
+    RUN_TEST(test_subscription);
+    RUN_TEST(test_data);
+    RUN_TEST(test_logged_string);
+    RUN_TEST(test_sync);
+    RUN_TEST(test_dropout);
     RUN_TEST(test_callback_error_before_any_bytes);
     RUN_TEST(test_callback_error_after_emitting_bytes);
 

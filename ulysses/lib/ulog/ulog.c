@@ -118,14 +118,14 @@ static enum uls_status write_info_record(const struct ulog_writer *writer, uint8
     }
 
     uint8_t prefix[RECORD_HEADER_SIZE + 2];
-    uint16_t payload_length = (uint16_t)(fields_length + key_length + value_length);
+    uint16_t payload_length = fields_length + key_length + value_length;
     write_record_header(prefix, payload_length, record_type);
 
     uint32_t prefix_length = RECORD_HEADER_SIZE;
     if (is_multiple) {
         prefix[prefix_length++] = is_continued;
     }
-    prefix[prefix_length++] = (uint8_t)key_length;
+    prefix[prefix_length++] = key_length;
 
     enum uls_status status = write_prefixed_bytes(writer, prefix, prefix_length, key, key_length);
     if (status != ULS_STATUS_OK || value_length == 0) {
@@ -147,13 +147,13 @@ static enum uls_status write_parameter(const struct ulog_writer *writer, bool is
         return ULS_STATUS_INVALID_INPUT;
     }
 
-    uint32_t type_length = (uint32_t)strlen(type);
+    uint32_t type_length = strlen(type);
     uint32_t length = valid_name_length(name, UINT8_MAX - type_length);
     if (length == 0) {
         return ULS_STATUS_INVALID_INPUT;
     }
 
-    uint8_t key_length = (uint8_t)(type_length + length);
+    uint8_t key_length = type_length + length;
     uint8_t prefix[RECORD_HEADER_SIZE + 2 + sizeof(int32_type) - 1];
     uint16_t payload_length = is_default + 1 + key_length + PARAMETER_VALUE_SIZE;
     write_record_header(prefix, payload_length, is_default ? 'Q' : 'P');
@@ -204,7 +204,7 @@ enum uls_status ulog_write_format(const struct ulog_writer *writer, const char *
     }
 
     uint8_t header[RECORD_HEADER_SIZE];
-    write_record_header(header, (uint16_t)length, 'F');
+    write_record_header(header, length, 'F');
 
     return write_prefixed_bytes(writer, header, sizeof(header), format, length);
 }
@@ -248,7 +248,7 @@ enum uls_status ulog_write_info_multiple(const struct ulog_writer *writer, bool 
 enum uls_status ulog_write_parameter_int32(const struct ulog_writer *writer, const char *name,
                                            int32_t value)
 {
-    return write_parameter(writer, false, 0, name, int32_type, (uint32_t)value);
+    return write_parameter(writer, false, 0, name, int32_type, value);
 }
 
 enum uls_status ulog_write_parameter_float(const struct ulog_writer *writer, const char *name,
@@ -261,7 +261,7 @@ enum uls_status ulog_write_default_parameter_int32(const struct ulog_writer *wri
                                                    uint8_t default_types, const char *name,
                                                    int32_t value)
 {
-    return write_parameter(writer, true, default_types, name, int32_type, (uint32_t)value);
+    return write_parameter(writer, true, default_types, name, int32_type, value);
 }
 
 enum uls_status ulog_write_default_parameter_float(const struct ulog_writer *writer,
@@ -283,7 +283,7 @@ enum uls_status ulog_write_subscription(const struct ulog_writer *writer, uint16
     }
 
     uint8_t prefix[RECORD_HEADER_SIZE + 3];
-    write_record_header(prefix, (uint16_t)(3 + length), 'A');
+    write_record_header(prefix, 3 + length, 'A');
     prefix[RECORD_HEADER_SIZE] = multi_id;
     buffer_write_uint16_le(prefix + RECORD_HEADER_SIZE + 1, msg_id);
 
@@ -301,7 +301,7 @@ enum uls_status ulog_write_data(const struct ulog_writer *writer, uint16_t msg_i
     }
 
     uint8_t prefix[RECORD_HEADER_SIZE + 2];
-    write_record_header(prefix, (uint16_t)(2 + data_length), 'D');
+    write_record_header(prefix, 2 + data_length, 'D');
     buffer_write_uint16_le(prefix + RECORD_HEADER_SIZE, msg_id);
 
     return write_prefixed_bytes(writer, prefix, sizeof(prefix), data, data_length);
@@ -319,8 +319,8 @@ enum uls_status ulog_write_string(const struct ulog_writer *writer, enum ulog_lo
     }
 
     uint8_t prefix[RECORD_HEADER_SIZE + 9];
-    write_record_header(prefix, (uint16_t)(9 + length), 'L');
-    prefix[RECORD_HEADER_SIZE] = (uint8_t)level;
+    write_record_header(prefix, 9 + length, 'L');
+    prefix[RECORD_HEADER_SIZE] = level;
     buffer_write_uint64_le(prefix + RECORD_HEADER_SIZE + 1, timestamp_us);
 
     return write_prefixed_bytes(writer, prefix, sizeof(prefix), message, length);
