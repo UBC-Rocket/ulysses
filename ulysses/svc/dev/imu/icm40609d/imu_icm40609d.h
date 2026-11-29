@@ -67,7 +67,7 @@ struct dev_imu_icm40609d_config {
 
 /** @brief Runtime state initialized by dev_imu_icm40609d_init() */
 struct dev_imu_icm40609d_data {
-    uint8_t rx_data[ICM_TRANSFER_LEN]; ///< Receive buffer of the current non-blocking read
+    uint8_t rx_data[ICM_TRANSFER_LEN]; ///< Shared measurement receive buffer
     atomic_bool busy;                  ///< A blocking or non-blocking read is in progress
     dev_imu_cb_t cb;                   ///< Callback of the current non-blocking read
     void *cb_user_data;                ///< User data passed to cb

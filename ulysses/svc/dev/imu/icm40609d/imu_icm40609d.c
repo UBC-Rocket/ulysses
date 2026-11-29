@@ -9,7 +9,6 @@
 #include "ulysses/svc/dev/imu.h"
 
 #include <stdint.h>
-#include <string.h>
 #include <stddef.h>
 #include <stdbool.h>
 #include <stdatomic.h>
@@ -60,65 +59,48 @@
 
 // =====================================================
 
-// Async measurement read command
+// Measurement read command
 static const uint8_t sample_tx[ICM_TRANSFER_LEN] = {SPI_READ(ICM_REG_ACCEL_DATA_X1)};
+
+static const uint8_t who_am_i_tx[2] = {SPI_READ(ICM_REG_WHO_AM_I), 0x00U};
+
+static const uint8_t accel_config_tx[2] = {SPI_READ(ICM_REG_ACCEL_CONFIG0), 0x00U};
+
+static const uint8_t gyro_config_tx[2] = {SPI_READ(ICM_REG_GYRO_CONFIG0), 0x00U};
+
+static const uint8_t pwr_mgmt_tx[2] = {SPI_READ(ICM_REG_PWR_MGMT0), 0x00U};
 
 // =====================================================
 
 // Private helper functions
 
-// Multi register access
-static enum uls_status read_regs(io_spi_dev_t *spi, uint8_t reg, uint8_t *data, uint16_t len)
-{
-    ULYSSES_ASSERT(data != NULL, "Invalid buffer");
-    ULYSSES_ASSERT(len > 0 && len <= ICM_SAMPLE_LEN, "Invalid payload length");
-
-    uint8_t tx[ICM_TRANSFER_LEN] = {0};
-    uint8_t rx[ICM_TRANSFER_LEN];
-    tx[0] = SPI_READ(reg);
-
-    enum uls_status status = io_spi_transfer(spi, tx, rx, len + 1, ICM_TIMEOUT_MS);
-
-    if (status == ULS_STATUS_OK) {
-        memcpy(data, &rx[1], len);
-    }
-
-    return status;
-}
-
-static enum uls_status write_regs(io_spi_dev_t *spi, uint8_t reg, const uint8_t *data, uint16_t len)
-{
-    ULYSSES_ASSERT(data != NULL, "Invalid buffer");
-    ULYSSES_ASSERT(len > 0 && len <= ICM_SAMPLE_LEN, "Invalid payload length");
-
-    uint8_t tx[ICM_TRANSFER_LEN];
-
-    tx[0] = SPI_WRITE(reg);
-    memcpy(&tx[1], data, len);
-
-    return io_spi_transmit(spi, tx, len + 1, ICM_TIMEOUT_MS);
-}
-
 // Single register access
-static enum uls_status read_reg(io_spi_dev_t *spi, uint8_t reg, uint8_t *data)
+static enum uls_status read_reg(io_spi_dev_t *spi, const uint8_t *tx, uint8_t *rx)
 {
-    return read_regs(spi, reg, data, 1);
+    ULYSSES_ASSERT(tx != NULL, "Invalid TX buffer");
+    ULYSSES_ASSERT(rx != NULL, "Invalid RX buffer");
+
+    return io_spi_transfer(spi, tx, rx, 2, ICM_TIMEOUT_MS);
 }
 
 static enum uls_status write_reg(io_spi_dev_t *spi, uint8_t reg, uint8_t data)
 {
-    return write_regs(spi, reg, &data, 1);
+    uint8_t tx[2] = {SPI_WRITE(reg), data};
+
+    return io_spi_transmit(spi, tx, 2, ICM_TIMEOUT_MS);
 }
 
-static enum uls_status verify_reg(io_spi_dev_t *spi, uint8_t reg, uint8_t expected_value,
+static enum uls_status verify_reg(io_spi_dev_t *spi, const uint8_t *tx, uint8_t expected_value,
                                   uint8_t mask)
 {
-    uint8_t actual_value;
+    uint8_t rx[2];
 
-    enum uls_status status = read_reg(spi, reg, &actual_value);
+    enum uls_status status = read_reg(spi, tx, rx);
     if (status != ULS_STATUS_OK) {
         return status;
     }
+
+    uint8_t actual_value = rx[1];
 
     if ((expected_value & mask) != (actual_value & mask)) {
         return ULS_STATUS_ERROR;
@@ -127,20 +109,24 @@ static enum uls_status verify_reg(io_spi_dev_t *spi, uint8_t reg, uint8_t expect
     return ULS_STATUS_OK;
 }
 
-static enum uls_status configure_reg(io_spi_dev_t *spi, uint8_t reg, uint8_t value, uint8_t mask)
+static enum uls_status configure_reg(io_spi_dev_t *spi, const uint8_t *read_tx, uint8_t value,
+                                     uint8_t mask)
 {
-    enum uls_status status = write_reg(spi, reg, value);
+    ULYSSES_ASSERT(read_tx != NULL, "Invalid TX buffer");
+
+    enum uls_status status = write_reg(spi, SPI_WRITE(read_tx[0]), value);
+
     if (status != ULS_STATUS_OK) {
         return status;
     }
 
-    return verify_reg(spi, reg, value, mask);
+    return verify_reg(spi, read_tx, value, mask);
 }
 
 // Check for identity, and functionality of read_reg()
 static enum uls_status verify_identity(io_spi_dev_t *spi)
 {
-    return verify_reg(spi, ICM_REG_WHO_AM_I, ICM_WHO_AM_I_VALUE, 0xFFU);
+    return verify_reg(spi, who_am_i_tx, ICM_WHO_AM_I_VALUE, 0xFFU);
 }
 
 // Reset the device
@@ -211,14 +197,13 @@ static enum uls_status icm40609d_read(dev_imu_t *imu, struct dev_imu_sample *sam
         return ULS_STATUS_BUSY;
     }
 
-    uint8_t payload[ICM_SAMPLE_LEN];
-
     // Read measurement registers
-    enum uls_status status = read_regs(config->spi, ICM_REG_ACCEL_DATA_X1, payload, ICM_SAMPLE_LEN);
+    enum uls_status status =
+        io_spi_transfer(config->spi, sample_tx, data->rx_data, ICM_TRANSFER_LEN, ICM_TIMEOUT_MS);
 
     // Parse the raw data into physical units if read was successful
     if (status == ULS_STATUS_OK) {
-        status = parse_sample(data, payload, sample);
+        status = parse_sample(data, &data->rx_data[1], sample);
     }
 
     // Release ownership regardless of read success or failure
@@ -312,8 +297,10 @@ enum uls_status dev_imu_icm40609d_init(dev_imu_t *imu,
                    "Invalid accelerometer full scale range");
     ULYSSES_ASSERT((unsigned)config->gyro_fsr <= ICM_GYRO_FSR_15_625DPS,
                    "Invalid gyroscope full scale range");
-    ULYSSES_ASSERT((unsigned)config->odr <= ICM_ODR_500HZ && config->odr != 0,
-                   "Invalid output data rate");
+    ULYSSES_ASSERT(
+        ((unsigned)config->odr >= ICM_ODR_32KHZ && (unsigned)config->odr <= ICM_ODR_12_5HZ) ||
+            config->odr == ICM_ODR_500HZ,
+        "Invalid output data rate");
 
     // Software initialization
     imu->config = config;
@@ -338,14 +325,14 @@ enum uls_status dev_imu_icm40609d_init(dev_imu_t *imu,
 
     // Configure accelerometer FSR and ODR
     uint8_t accel_config = (config->accel_fsr << ICM_FSR_SHIFT) | config->odr;
-    status = configure_reg(config->spi, ICM_REG_ACCEL_CONFIG0, accel_config, ICM_FSR_ODR_MASK);
+    status = configure_reg(config->spi, accel_config_tx, accel_config, ICM_FSR_ODR_MASK);
     if (status != ULS_STATUS_OK) {
         return status;
     }
 
     // Configure gyroscope FSR and ODR
     uint8_t gyro_config = (config->gyro_fsr << ICM_FSR_SHIFT) | config->odr;
-    status = configure_reg(config->spi, ICM_REG_GYRO_CONFIG0, gyro_config, ICM_FSR_ODR_MASK);
+    status = configure_reg(config->spi, gyro_config_tx, gyro_config, ICM_FSR_ODR_MASK);
     if (status != ULS_STATUS_OK) {
         return status;
     }
@@ -359,7 +346,7 @@ enum uls_status dev_imu_icm40609d_init(dev_imu_t *imu,
 
     io_spin_delay_ms(ICM_STARTUP_DELAY_MS);
 
-    status = verify_reg(config->spi, ICM_REG_PWR_MGMT0, pwr_config, ICM_PWR_MGMT0_MASK);
+    status = verify_reg(config->spi, pwr_mgmt_tx, pwr_config, ICM_PWR_MGMT0_MASK);
     if (status != ULS_STATUS_OK) {
         return status;
     }
