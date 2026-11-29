@@ -36,7 +36,7 @@ static inline void write_record_header(uint8_t *header, uint16_t payload_length,
 }
 
 static inline enum uls_status write_prefixed_bytes(const struct ulog_writer *writer,
-                                                   const uint8_t *prefix, uint32_t prefix_length,
+                                                   const void *prefix, uint32_t prefix_length,
                                                    const void *bytes, uint32_t length)
 {
     enum uls_status status = writer->write(prefix, prefix_length, writer->user_data);
@@ -105,14 +105,13 @@ static enum uls_status write_info_record(const struct ulog_writer *writer, uint8
 {
     assert_writer(writer);
     ULYSSES_ASSERT(key != NULL, "ulog information key must not be NULL");
+    ULYSSES_ASSERT(value != NULL || value_length == 0,
+                   "ulog information value is required for a nonempty payload");
 
     bool is_multiple = record_type == 'M';
-    ULYSSES_ASSERT(value != NULL || (is_multiple && value_length == 0),
-                   "ulog information value must not be NULL");
-
     uint32_t fields_length = is_multiple ? 2 : 1;
     uint32_t key_length = bounded_string_length(key, UINT8_MAX);
-    if (key_length == 0 || key_length > UINT8_MAX || (!is_multiple && value_length == 0) ||
+    if (key_length == 0 || key_length > UINT8_MAX ||
         value_length > UINT16_MAX - fields_length - key_length) {
         return ULS_STATUS_INVALID_INPUT;
     }
@@ -121,18 +120,18 @@ static enum uls_status write_info_record(const struct ulog_writer *writer, uint8
     uint16_t payload_length = fields_length + key_length + value_length;
     write_record_header(prefix, payload_length, record_type);
 
-    uint32_t prefix_length = RECORD_HEADER_SIZE;
+    uint32_t prefix_length = RECORD_HEADER_SIZE + fields_length;
     if (is_multiple) {
-        prefix[prefix_length++] = is_continued;
+        prefix[RECORD_HEADER_SIZE] = is_continued;
     }
-    prefix[prefix_length++] = key_length;
+    prefix[prefix_length - 1] = key_length;
 
-    enum uls_status status = write_prefixed_bytes(writer, prefix, prefix_length, key, key_length);
-    if (status != ULS_STATUS_OK || value_length == 0) {
+    enum uls_status status = writer->write(prefix, prefix_length, writer->user_data);
+    if (status != ULS_STATUS_OK) {
         return status;
     }
 
-    return writer->write(value, value_length, writer->user_data);
+    return write_prefixed_bytes(writer, key, key_length, value, value_length);
 }
 
 static enum uls_status write_parameter(const struct ulog_writer *writer, bool is_default,

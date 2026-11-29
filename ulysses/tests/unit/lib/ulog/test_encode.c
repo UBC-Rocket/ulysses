@@ -17,6 +17,7 @@ static const uint8_t string_info_packet[] = {0x11, 0x00, 0x49, 0x0C, 0x63, 0x68,
 static inline enum uls_status assert_packet(const uint8_t *data, uint32_t length, void *user_data)
 {
     struct expected_packet *packet = user_data;
+    TEST_ASSERT_GREATER_THAN_UINT32(0, length);
     TEST_ASSERT_LESS_OR_EQUAL_UINT32(packet->length, length);
     TEST_ASSERT_EQUAL_HEX8_ARRAY(packet->next, data, length);
     packet->next += length;
@@ -110,6 +111,15 @@ void test_information(void)
 
     expect_packet(&expected, string_info_packet, sizeof(string_info_packet));
     TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_info(&writer, key, text, sizeof(text)));
+    assert_packet_written(&expected);
+
+    const uint8_t empty_string_packet[] = {0x0D, 0x00, 0x49, 0x0C, 0x63, 0x68, 0x61, 0x72,
+                                           0x5B, 0x30, 0x5D, 0x20, 0x6E, 0x61, 0x6D, 0x65};
+
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK,
+                      ulog_build_vector_info_key(ULOG_TYPE_CHAR, 0, "name", key, sizeof(key)));
+    expect_packet(&expected, empty_string_packet, sizeof(empty_string_packet));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, ulog_write_info(&writer, key, NULL, 0));
     assert_packet_written(&expected);
 
     const uint8_t build_id[] = {0x78, 0x56, 0x34, 0x12};

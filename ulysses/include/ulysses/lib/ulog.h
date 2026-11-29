@@ -155,13 +155,17 @@ enum uls_status ulog_build_vector_info_key(const char *element_type, uint32_t co
 /**
  * @brief Writes a ULog information record
  *
+ * The caller must supply a valid typed ULog key and a serialized payload whose byte length
+ * matches the type and element count in the key. Use a `char[0]` key for an empty string.
+ *
  * @param writer Configured ULog writer
  * @param key NUL-terminated typed key
- * @param value Serialized value
+ * @param value Serialized value. May be NULL when value_length is zero.
  * @param value_length Value size in bytes
  *
  * @retval ULS_STATUS_OK Record was written
- * @retval ULS_STATUS_INVALID_INPUT Invalid key or value length
+ * @retval ULS_STATUS_INVALID_INPUT The key is empty or exceeds 255 bytes, or the record payload
+ *                                  exceeds 65535 bytes
  *
  * @see [PX4 ULog Information Message](https://docs.px4.io/main/en/dev_log/ulog_file_format#i-information-message)
  *
@@ -173,6 +177,8 @@ enum uls_status ulog_write_info(const struct ulog_writer *writer, const char *ke
 /**
  * @brief Writes a ULog Multi Information record
  *
+ * The typed key and payload requirements of ulog_write_info() apply to each chunk.
+ *
  * @param writer Configured ULog writer
  * @param is_continued True to append to the preceding value for the same name
  * @param key NUL-terminated typed key for this chunk
@@ -180,7 +186,8 @@ enum uls_status ulog_write_info(const struct ulog_writer *writer, const char *ke
  * @param value_length Chunk size in bytes
  *
  * @retval ULS_STATUS_OK Record was written
- * @retval ULS_STATUS_INVALID_INPUT Invalid key or value length
+ * @retval ULS_STATUS_INVALID_INPUT The key is empty or exceeds 255 bytes, or the record payload
+ *                                  exceeds 65535 bytes
  *
  * @see [PX4 ULog Multi Information Message](https://docs.px4.io/main/en/dev_log/ulog_file_format#m-multi-information-message)
  *
