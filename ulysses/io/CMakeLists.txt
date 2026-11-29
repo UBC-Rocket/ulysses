@@ -35,9 +35,14 @@ target_include_directories(ulysses_io
         ${CMAKE_CURRENT_LIST_DIR}
 )
 
-# Board wiring, one file per core
 if(ULYSSES_BUILD_CONTEXT STREQUAL "CM7")
-    target_sources(ulysses_io PRIVATE board/board_cm7.c)
+    target_sources(ulysses_io
+        PRIVATE
+            board/board_cm7.c
+    )
 elseif(ULYSSES_BUILD_CONTEXT STREQUAL "CM4")
-    target_sources(ulysses_io PRIVATE board/board_cm4.c)
+    target_sources(ulysses_io
+        PRIVATE
+            board/board_cm4.c
+    )
 endif()
