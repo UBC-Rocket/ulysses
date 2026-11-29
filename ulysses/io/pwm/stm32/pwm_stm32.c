@@ -41,7 +41,11 @@ static enum uls_status stm32_start(const io_pwm_dev_t *dev, uint32_t channel, ui
     }
 
     uint32_t period = __HAL_TIM_GET_AUTORELOAD(config->hw_handle) + 1;
+
+    // Applies the compare value now instead of at the end of the current period
+    __HAL_TIM_DISABLE_OCxPRELOAD(config->hw_handle, hal_channel);
     __HAL_TIM_SET_COMPARE(config->hw_handle, hal_channel, period * duty_pct / 100);
+    __HAL_TIM_ENABLE_OCxPRELOAD(config->hw_handle, hal_channel);
 
     HAL_StatusTypeDef status = HAL_TIM_PWM_Start(config->hw_handle, hal_channel);
     ULYSSES_ASSERT(status == HAL_OK, "PWM channel must not be running");
