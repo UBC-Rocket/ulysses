@@ -9,6 +9,12 @@
             "configurations": [
                 "CM7 (LD)"
             ]
+        },
+        {
+            "name": "Attach Debug",
+            "configurations": [
+                "CM7 (AD)"
+            ]
         }
     ],
     "configurations": [
@@ -86,6 +92,62 @@
             "numberOfProcessors": 2,
             "targetProcessor": 1,
             "breakAfterReset": true,
+            "showDevDebugOutput": "raw",
+            "presentation": {
+                "hidden": true
+            }
+        },
+        {
+            "name": "CM7 (AD)",
+            "type": "cortex-debug",
+            "request": "attach",
+            "cwd": "${workspaceFolder}",
+            "executable": "${workspaceFolder}/ulysses/cfp/build/Debug/CM7/build/ulysses_cm7.elf",
+            "symbolFiles": [
+                "${workspaceFolder}/ulysses/cfp/build/Debug/CM7/build/ulysses_cm7.elf"
+            ],
+            "svdFile": "${workspaceFolder}/tools/debugger/svd/STM32H745_CM7.svd",
+            "servertype": "pyocd",
+            "targetId": "stm32h745zitx",
+            "numberOfProcessors": 2,
+            "targetProcessor": 0,
+            // Cannot be postAttachCommands, it breaks GDB and prevents halting the program
+            // in the future
+            "postStartSessionCommands": [
+                "continue"
+            ],
+            "showDevDebugOutput": "raw",
+            "chainedConfigurations": {
+                "enabled": true,
+                "waitOnEvent": "postInit",
+                "detached": false,
+                "lifecycleManagedByParent": true,
+                "launches": [
+                    {
+                        "name": "CM4 (LD)"
+                    }
+                ]
+            },
+            "presentation": {
+                "hidden": true
+            }
+        },
+        {
+            "name": "CM4 (AD)",
+            "type": "cortex-debug",
+            "request": "attach",
+            "cwd": "${workspaceFolder}",
+            "executable": "${workspaceFolder}/ulysses/cfp/build/Debug/CM4/build/ulysses_cm4.elf",
+            "svdFile": "${workspaceFolder}/tools/debugger/svd/STM32H745_CM4.svd",
+            "servertype": "pyocd",
+            "targetId": "stm32h745zitx",
+            "numberOfProcessors": 2,
+            "targetProcessor": 1,
+            // Cannot be postAttachCommands, it breaks GDB and prevents halting the program
+            // in the future
+            "postStartSessionCommands": [
+                "continue"
+            ],
             "showDevDebugOutput": "raw",
             "presentation": {
                 "hidden": true
