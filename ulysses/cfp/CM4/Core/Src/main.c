@@ -32,6 +32,10 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "ulysses/io/board_cm4.h"
+#include "ulysses/svc/dev/buzzer.h"
+
+#include "dev/buzzer/buzzer.h"
+#include "dev/buzzer/qmb09b05/buzzer_qmb09b05.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -138,6 +142,34 @@ int main(void)
   /* USER CODE BEGIN 2 */
   struct io_board_devices_cm4 io_devices;
   io_board_init_cm4(&io_devices);
+
+  // Board test: buzzer. Does not return, so the scheduler never starts.
+  static dev_buzzer_t buzzer;
+  static struct dev_buzzer_qmb09b05_config buzzer_config;
+  buzzer_config.pwm = io_devices.buzzer;
+  buzzer_config.channel = io_devices.buzzer_channel;
+  dev_buzzer_qmb09b05_init(&buzzer, &buzzer_config);
+
+  // Every 3 s, one phase. Phases 1 and 4 set the same pattern again, which must not break
+  // anything:
+  //   0: continuous tone   1: continuous tone (set again)   2: beeps (0.5 s on, 0.5 s off)
+  //   3: silent            4: silent (set again)
+  enum { PHASE_MS = 3000, PHASE_COUNT = 5 };
+  static const enum dev_buzzer_pattern phase_patterns[PHASE_COUNT] = {
+      DEV_BUZZER_PATTERN_ON,    DEV_BUZZER_PATTERN_ON,  DEV_BUZZER_PATTERN_ARMED,
+      DEV_BUZZER_PATTERN_OFF, DEV_BUZZER_PATTERN_OFF,
+  };
+  uint32_t last_phase = UINT32_MAX;
+  while (1) {
+    uint32_t now_ms = HAL_GetTick();
+    uint32_t phase = (now_ms / PHASE_MS) % PHASE_COUNT;
+    if (phase != last_phase) {
+      last_phase = phase;
+      dev_buzzer_set_pattern(&buzzer, phase_patterns[phase], now_ms);
+    }
+    dev_buzzer_update(&buzzer, now_ms);
+    HAL_Delay(10);
+  }
   /* USER CODE END 2 */
 
   /* Init scheduler */
