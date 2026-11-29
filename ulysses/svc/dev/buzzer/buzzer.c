@@ -3,11 +3,10 @@
 #include <stdint.h>
 
 #include "ulysses/lib/assert.h"
+#include "ulysses/lib/math.h"
 #include "ulysses/svc/dev/buzzer.h"
 
 #include "dev/buzzer/buzzer.h"
-
-#define ARRAY_LEN(array) (sizeof(array) / sizeof((array)[0]))
 
 struct pattern {
     uint32_t on_ms;  ///< Time on per beep, 0 for always off
