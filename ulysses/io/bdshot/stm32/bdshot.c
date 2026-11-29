@@ -45,7 +45,7 @@
 /**
  * @brief Timer ticks for DShot bits
  *
- * Currently configured for DShot300.
+ * Currently configured for DShot600.
  *
  * For some version DShot[XXX], the bit rate is XXX kb/s (e.g. DShot300 is 300 kb/s).
  *
@@ -56,9 +56,9 @@
  * period/ticks. By the protocol definition, the high time of a 0 bit is always half that of
  * a 1 bit.
  */
-#define T1H_TICKS (600)
-#define T0H_TICKS (300)
-#define BIT_TICKS (800)
+#define T1H_TICKS (300)
+#define T0H_TICKS (150)
+#define BIT_TICKS (400)
 
 /**
  * @brief Number of ticks for 1 bit of the wire telemetry response
