@@ -5,4 +5,4 @@ cfp/**
 include/ulysses/lib/eskf/generated/*.h
 
 # Third party code
-third_party/**
+lib/third_party/**
