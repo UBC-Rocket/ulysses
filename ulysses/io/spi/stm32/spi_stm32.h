@@ -12,8 +12,8 @@
 // STM32 wiring of an SPI device
 struct io_spi_stm32_config {
     SPI_HandleTypeDef *hw_handle; ///< HAL SPI handle
-    GPIO_TypeDef *cs_port;        ///< Chip-select GPIO port
-    uint16_t cs_pin;              ///< Chip-select GPIO pin
+    GPIO_TypeDef *cs_port;        ///< Chip-select GPIO port, NULL if the peripheral drives it
+    uint16_t cs_pin;              ///< Chip-select GPIO pin, unused if cs_port is NULL
 };
 
 /**
