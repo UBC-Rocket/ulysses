@@ -32,6 +32,6 @@ target_sources(ulysses_svc
 )
 
 target_include_directories(ulysses_svc
-    PRIVATE
+    PUBLIC
         ${CMAKE_CURRENT_LIST_DIR}
 )
