@@ -38,11 +38,11 @@ ENTRY(Reset_Handler)
 /* Specify the memory areas */
 MEMORY
 {
-  FLASH (rx)     : ORIGIN = 0x08000000, LENGTH = 1024K
-  RAM (xrw)      : ORIGIN = 0x20000000, LENGTH = 128K
-  ITCMRAM (xrw)  : ORIGIN = 0x00000000, LENGTH = 64K
-  SRAM4(xrw)     : ORIGIN = 0x38000000, LENGTH = 56K
-  RTT (rw)       : ORIGIN = 0x3800E000, LENGTH = 8K
+  FLASH (rx)    : ORIGIN = 0x08000000, LENGTH = 1024K
+  RAM (xrw)     : ORIGIN = 0x20000000, LENGTH = 128K
+  ITCMRAM (xrw) : ORIGIN = 0x00000000, LENGTH = 64K
+  SRAM4(xrw)    : ORIGIN = 0x38000000, LENGTH = 56K
+  RTT (rw)      : ORIGIN = 0x3800E000, LENGTH = 8K
 }
 /* Highest address of the user mode stack */
 _estack = 0x20020000;    /* end of RAM */
