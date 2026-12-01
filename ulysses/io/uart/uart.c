@@ -61,3 +61,14 @@ enum uls_status io_uart_receive_continuous(const io_uart_dev_t *uart, uint8_t *d
     ULYSSES_ASSERT(length == 0 || data != NULL, "uart data must not be NULL for nonzero length");
     return uart->ops->receive_continuous(uart, data, length);
 }
+
+enum uls_status io_uart_read_continuous(const io_uart_dev_t *uart, uint8_t *data, uint16_t capacity,
+                                        uint16_t *length)
+{
+    assert_not_null(uart);
+    ULYSSES_ASSERT(length != NULL, "uart length must not be NULL");
+    ULYSSES_ASSERT(capacity == 0 || data != NULL,
+                   "uart data must not be NULL for nonzero capacity");
+    ULYSSES_ASSERT(uart->ops->read_continuous != NULL, "uart does not support continuous read");
+    return uart->ops->read_continuous(uart, data, capacity, length);
+}

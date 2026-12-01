@@ -132,6 +132,9 @@ enum uls_status io_uart_receive_async(const io_uart_dev_t *uart, uint8_t *data, 
 /**
  * @brief Starts continuous reception
  *
+ * Retrieve the received bytes with io_uart_read_continuous(). With DMA, the receive callback is
+ * called only when reception stops on an error, after which reception must be restarted.
+ *
  * @param uart Initialized UART object in continuous receive mode
  * @param[out] data Buffer to store received data
  * @param length Buffer capacity in bytes
@@ -142,5 +145,24 @@ enum uls_status io_uart_receive_async(const io_uart_dev_t *uart, uint8_t *data, 
  */
 enum uls_status io_uart_receive_continuous(const io_uart_dev_t *uart, uint8_t *data,
                                            uint16_t length);
+
+/**
+ * @brief Reads data received during continuous reception
+ *
+ * Copies bytes received since the previous call, oldest first. Bytes that do not fit in data
+ * stay buffered for the next call. Call often enough that the continuous receive buffer never
+ * fills, because new bytes overwrite unread ones without notice. Must not be called
+ * concurrently from multiple tasks.
+ *
+ * @param uart Initialized UART object in DMA mode, after io_uart_receive_continuous() succeeded
+ * @param[out] data Buffer to store the received bytes
+ * @param capacity Capacity of data in bytes
+ * @param[out] length Number of bytes copied into data
+ *
+ * @retval ULS_STATUS_OK Received bytes were copied, possibly none
+ * @retval ULS_STATUS_ERROR Reception stopped on an error and must be restarted
+ */
+enum uls_status io_uart_read_continuous(const io_uart_dev_t *uart, uint8_t *data, uint16_t capacity,
+                                        uint16_t *length);
 
 #endif // ULYSSES_IO_UART

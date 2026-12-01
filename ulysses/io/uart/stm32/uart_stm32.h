@@ -28,6 +28,9 @@ struct io_uart_stm32_data {
     void *volatile receive_user_data;           ///< Context passed to receive_cb
     volatile bool transmit_pending;             ///< Async transmit awaiting completion
     volatile bool receive_pending;              ///< Async receive awaiting completion
+    const volatile uint8_t *rx_buffer;          ///< Continuous receive buffer
+    uint16_t rx_length;                         ///< Capacity of rx_buffer in bytes
+    uint16_t rx_read;                           ///< Index of the next unread byte in rx_buffer
 };
 
 /**
