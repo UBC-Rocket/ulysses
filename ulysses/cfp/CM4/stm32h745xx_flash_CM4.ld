@@ -38,8 +38,10 @@ ENTRY(Reset_Handler)
 /* Specify the memory areas */
 MEMORY
 {
-FLASH (rx)      : ORIGIN = 0x08100000, LENGTH = 1024K
-RAM (xrw)      : ORIGIN = 0x10000000, LENGTH = 288K
+  FLASH (rx) : ORIGIN = 0x08100000, LENGTH = 1024K
+  RAM (xrw)  : ORIGIN = 0x10000000, LENGTH = 288K
+  SRAM4(xrw) : ORIGIN = 0x38000000, LENGTH = 56K
+  RTT (rw)   : ORIGIN = 0x3800E000, LENGTH = 8K /* Place in the top portion of SRAM4 */
 }
 /* Highest address of the user mode stack */
 _estack = 0x10048000;    /* end of RAM */
@@ -208,7 +210,11 @@ SECTIONS
     . = ALIGN(8);
   } >RAM
 
-  
+  .rtt ORIGIN(RTT) (NOLOAD) :
+  {
+    KEEP(*(.rtt.cb))
+    KEEP(*(.rtt.buffers))
+  } >RTT
 
   /* Remove information from the standard libraries */
   /DISCARD/ :
