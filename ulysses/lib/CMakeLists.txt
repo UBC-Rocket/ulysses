@@ -14,6 +14,8 @@ target_sources(ulysses_lib
         checksum/crc16.c
         dynamixel/protocol2/parameters.c
         dynamixel/protocol2/packet.c
+        timestamp/timestamp.c
+        log/log.c
         third_party/lwgps/lwgps/src/lwgps/lwgps.c
 )
 
@@ -22,5 +24,9 @@ target_include_directories(ulysses_lib
         third_party/lwgps/lwgps/src/include
 )
 
-add_subdirectory(eskf)
-add_subdirectory(flight_controller)
+if(ULYSSES_BUILD_CONTEXT STREQUAL "CM7")
+    add_subdirectory(eskf)
+    add_subdirectory(flight_controller)
+endif()
+
+add_subdirectory(third_party)
