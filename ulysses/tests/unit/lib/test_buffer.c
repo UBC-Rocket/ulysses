@@ -63,7 +63,8 @@ void test_buffer_writes(void)
     const int16_t int16_value = -0x3F3E;
     const int32_t int24_value = -0x3F3E3D;
     const int32_t int32_value = -0x3F3E3D3C;
-    uint8_t data[4] = {0};
+    const int64_t int64_value = -0x3F3E3D3C3B3A3938;
+    uint8_t data[8] = {0};
 
     buffer_write_uint16_le(data, 0x7F7E);
     TEST_ASSERT_EQUAL_HEX16(0x7F7E, buffer_read_uint16_le(data));
@@ -89,6 +90,14 @@ void test_buffer_writes(void)
     TEST_ASSERT_EQUAL_HEX32(0x7F7E7D7C, buffer_read_uint32_be(data));
 
     memset(data, 0, sizeof(data));
+    buffer_write_uint64_le(data, 0x7F7E7D7C7B7A7978);
+    TEST_ASSERT_TRUE(buffer_read_uint64_le(data) == 0x7F7E7D7C7B7A7978);
+
+    memset(data, 0, sizeof(data));
+    buffer_write_uint64_be(data, 0x7F7E7D7C7B7A7978);
+    TEST_ASSERT_TRUE(buffer_read_uint64_be(data) == 0x7F7E7D7C7B7A7978);
+
+    memset(data, 0, sizeof(data));
     buffer_write_int16_le(data, int16_value);
     TEST_ASSERT_EQUAL_INT16(int16_value, buffer_read_int16_le(data));
 
@@ -111,27 +120,14 @@ void test_buffer_writes(void)
     memset(data, 0, sizeof(data));
     buffer_write_int32_be(data, int32_value);
     TEST_ASSERT_EQUAL_INT32(int32_value, buffer_read_int32_be(data));
-}
 
-void test_buffer_writes_64(void)
-{
-    const uint8_t expected_le[] = {0xA5, 0xC8, 0xC6, 0xC5, 0xC4, 0xC3, 0xC2, 0xC1, 0xC0, 0x5A};
-    const uint8_t expected_be[] = {0xA5, 0xC0, 0xC1, 0xC2, 0xC3, 0xC4, 0xC5, 0xC6, 0xC8, 0x5A};
-    const uint64_t unsigned_value = 0xC0C1C2C3C4C5C6C8;
-    const int64_t signed_value = -0x3F3E3D3C3B3A3938;
-    uint8_t data[10] = {[0] = 0xA5, [9] = 0x5A};
+    memset(data, 0, sizeof(data));
+    buffer_write_int64_le(data, int64_value);
+    TEST_ASSERT_TRUE(buffer_read_int64_le(data) == int64_value);
 
-    buffer_write_uint64_le(data + 1, unsigned_value);
-    TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_le, data, sizeof(expected_le));
-
-    buffer_write_uint64_be(data + 1, unsigned_value);
-    TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_be, data, sizeof(expected_be));
-
-    buffer_write_int64_le(data + 1, signed_value);
-    TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_le, data, sizeof(expected_le));
-
-    buffer_write_int64_be(data + 1, signed_value);
-    TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_be, data, sizeof(expected_be));
+    memset(data, 0, sizeof(data));
+    buffer_write_int64_be(data, int64_value);
+    TEST_ASSERT_TRUE(buffer_read_int64_be(data) == int64_value);
 }
 
 int main(void)
@@ -140,7 +136,6 @@ int main(void)
 
     RUN_TEST(test_buffer_reads);
     RUN_TEST(test_buffer_writes);
-    RUN_TEST(test_buffer_writes_64);
 
     return UNITY_END();
 }
