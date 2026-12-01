@@ -30,7 +30,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "ulysses/io/board.h"
+#include "ulysses/io/board_cm7.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -164,7 +164,8 @@ Error_Handler();
   MX_UART5_Init();
   MX_UART7_Init();
   /* USER CODE BEGIN 2 */
-  io_board_init();
+  struct io_board_devices_cm7 io_devices;
+  io_board_init_cm7(&io_devices);
   /* USER CODE END 2 */
 
   /* Init scheduler */
