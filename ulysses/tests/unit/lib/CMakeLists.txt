@@ -77,3 +77,12 @@ add_unity_test(
         ulysses_lib
         ulysses_public_headers
 )
+
+add_unity_test(
+    NAME "lwgps"
+    SOURCES
+        lwgps/test_lwgps.c
+    LIBRARIES
+        ulysses_lib
+        ulysses_public_headers
+)
