@@ -31,6 +31,10 @@ typedef void (*io_uart_transmit_cb_t)(enum uls_status status, void *user_data);
  * ULS_STATUS_OK means all requested bytes were received. ULS_STATUS_ERROR means reception failed
  * and partial data may have been received. The buffer may be reused when the callback runs.
  *
+ * For continuous reception, called in interrupt context with ULS_STATUS_OK each time a '\n' is
+ * received, while reception keeps running. Called with ULS_STATUS_ERROR once if reception stops
+ * on an error, after which reception must be restarted.
+ *
  * @param status Receive result
  * @param user_data Context passed when registering the receive callback
  */

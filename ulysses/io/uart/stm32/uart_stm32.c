@@ -135,8 +135,6 @@ void io_uart_stm32_finish_receive(const io_uart_dev_t *uart, enum uls_status sta
     struct io_uart_stm32_data *data = uart->data;
     data->receive_pending = false;
 
-    // TODO: handle CM events
-
     if (data->receive_cb != NULL) {
         data->receive_cb(status, data->receive_user_data);
     }
@@ -175,6 +173,27 @@ static void stm32_abort_complete_handler(void *user_data)
     }
 }
 
+// Notifies the receive callback that the match character arrived; reception keeps running.
+static void stm32_character_match_handler(void *user_data)
+{
+    const io_uart_dev_t *uart = (const io_uart_dev_t *)user_data;
+    const struct io_uart_stm32_data *data = uart->data;
+
+    if (data->receive_pending && data->receive_cb != NULL) {
+        data->receive_cb(ULS_STATUS_OK, data->receive_user_data);
+    }
+}
+
+// Sets the match character and enables its interrupt; the USART must be disabled to write ADD.
+static void configure_character_match(UART_HandleTypeDef *handle)
+{
+    __HAL_UART_DISABLE(handle);
+    MODIFY_REG(handle->Instance->CR2, USART_CR2_ADD,
+               (uint32_t)IO_UART_STM32_MATCH_CHARACTER << USART_CR2_ADD_Pos);
+    __HAL_UART_ENABLE(handle);
+    __HAL_UART_ENABLE_IT(handle, UART_IT_CM);
+}
+
 void io_uart_stm32_init(io_uart_dev_t *uart, const struct io_uart_stm32_config *config,
                         struct io_uart_stm32_data *data)
 {
@@ -189,11 +208,13 @@ void io_uart_stm32_init(io_uart_dev_t *uart, const struct io_uart_stm32_config *
     data->receive_pending = false;
     uart->data = data;
 
-    // TODO: configure CM
-
     const uint64_t id = IO_IRQ_HAL_HANDLE_TO_ID(config->hw_handle);
     io_irq_register(id, IO_IRQ_EVENT_ERROR, stm32_error_handler, uart);
     io_irq_register(id, IO_IRQ_EVENT_ABORT_COMPLETE, stm32_abort_complete_handler, uart);
+    if (config->receive_mode == IO_UART_CONTINUOUS) {
+        io_irq_register(id, IO_IRQ_EVENT_CHARACTER_MATCH, stm32_character_match_handler, uart);
+        configure_character_match(config->hw_handle);
+    }
     switch (config->async_mode) {
     case IO_UART_DMA:
         uart->ops = &stm32_dma_ops;

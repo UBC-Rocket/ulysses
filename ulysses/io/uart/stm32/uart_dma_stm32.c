@@ -42,9 +42,6 @@ static enum uls_status start_receive_dma(const io_uart_dev_t *uart, uint8_t *dat
         HAL_StatusTypeDef hal_status = HAL_UART_Receive_DMA(config->hw_handle, data, length);
         if (hal_status == HAL_OK) {
             __HAL_DMA_DISABLE_IT(config->hw_handle->hdmarx, DMA_IT_HT);
-            if (config->receive_mode == IO_UART_CONTINUOUS) {
-                __HAL_UART_ENABLE_IT(config->hw_handle, UART_IT_CM);
-            }
         } else {
             uart_data->receive_pending = false;
         }
