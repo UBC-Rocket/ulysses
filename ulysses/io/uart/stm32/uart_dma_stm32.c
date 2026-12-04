@@ -95,7 +95,8 @@ void io_uart_stm32_receive_complete_dma(void *user_data)
     const struct io_uart_stm32_config *config = uart->config;
     const struct io_uart_stm32_data *data = uart->data;
 
-    if (!data->receive_pending) {
+    // in continuous mode, the circular DMA wraps on completion and keeps receiving
+    if (!data->receive_pending || config->receive_mode == IO_UART_CONTINUOUS) {
         return;
     }
 
