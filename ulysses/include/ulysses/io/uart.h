@@ -161,10 +161,10 @@ enum uls_status io_uart_receive_continuous(const io_uart_dev_t *uart, uint8_t *d
  * - be large enough to hold all bytes received between two reads, because new bytes overwrite
  *   unread ones without notice.
  *
- * Call from one task only. On the CM7, the receive buffer must be in non-cacheable memory or be
- * invalidated from the data cache before reading.
+ * DMA mode only. Call from one task only. On the CM7, the receive buffer must be in non-cacheable
+ * memory or be invalidated from the data cache before reading.
  *
- * @param uart Initialized UART object, after io_uart_receive_continuous() succeeded
+ * @param uart Initialized UART object in DMA mode, after io_uart_receive_continuous() succeeded
  * @param[out] position Write index in the receive buffer, less than the buffer length
  *
  * @retval ULS_STATUS_OK The position was read

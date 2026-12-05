@@ -100,9 +100,8 @@ static enum uls_status stm32_receive_blocking(const io_uart_dev_t *uart, uint8_t
         HAL_UART_Receive(config->hw_handle, data, length, timeout_ms));
 }
 
-// Write index of continuous reception given the remaining transfer count, which counts down.
-static enum uls_status stm32_get_receive_position(const io_uart_dev_t *uart, uint16_t remaining,
-                                                  uint16_t *position)
+// Write index of continuous reception from the DMA counter, which counts down.
+static enum uls_status stm32_get_receive_position_dma(const io_uart_dev_t *uart, uint16_t *position)
 {
     const struct io_uart_stm32_config *config = uart->config;
     const struct io_uart_stm32_data *data = uart->data;
@@ -115,23 +114,10 @@ static enum uls_status stm32_get_receive_position(const io_uart_dev_t *uart, uin
     }
 
     const uint16_t length = config->hw_handle->RxXferSize;
-    const uint16_t written = (uint16_t)(length - remaining);
+    const uint16_t written = (uint16_t)(length - __HAL_DMA_GET_COUNTER(config->hw_handle->hdmarx));
     // a zero count reads as a full buffer just before the circular DMA reloads it
     *position = written == length ? 0U : written;
     return ULS_STATUS_OK;
-}
-
-static enum uls_status stm32_get_receive_position_dma(const io_uart_dev_t *uart, uint16_t *position)
-{
-    const struct io_uart_stm32_config *config = uart->config;
-    const uint16_t remaining = (uint16_t)__HAL_DMA_GET_COUNTER(config->hw_handle->hdmarx);
-    return stm32_get_receive_position(uart, remaining, position);
-}
-
-static enum uls_status stm32_get_receive_position_irq(const io_uart_dev_t *uart, uint16_t *position)
-{
-    const struct io_uart_stm32_config *config = uart->config;
-    return stm32_get_receive_position(uart, config->hw_handle->RxXferCount, position);
 }
 
 static const struct io_uart_ops stm32_dma_ops = {
@@ -153,7 +139,6 @@ static const struct io_uart_ops stm32_irq_ops = {
     .transmit_async = io_uart_stm32_transmit_irq,
     .receive_async = io_uart_stm32_receive_irq,
     .receive_continuous = io_uart_stm32_receive_continuous_irq,
-    .get_receive_position = stm32_get_receive_position_irq,
 };
 
 void io_uart_stm32_finish_transmit(const io_uart_dev_t *uart, enum uls_status status)
@@ -220,14 +205,13 @@ static void stm32_character_match_handler(void *user_data)
     }
 }
 
-// Sets the match character and enables its interrupt; the USART must be disabled to write ADD.
+// Sets the match character; the USART must be disabled to write ADD.
 static void configure_character_match(UART_HandleTypeDef *handle)
 {
     __HAL_UART_DISABLE(handle);
     MODIFY_REG(handle->Instance->CR2, USART_CR2_ADD,
                (uint32_t)IO_UART_STM32_MATCH_CHARACTER << USART_CR2_ADD_Pos);
     __HAL_UART_ENABLE(handle);
-    __HAL_UART_ENABLE_IT(handle, UART_IT_CM);
 }
 
 void io_uart_stm32_init(io_uart_dev_t *uart, const struct io_uart_stm32_config *config,

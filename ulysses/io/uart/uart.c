@@ -66,5 +66,7 @@ enum uls_status io_uart_get_receive_position(const io_uart_dev_t *uart, uint16_t
 {
     assert_not_null(uart);
     ULYSSES_ASSERT(position != NULL, "uart position must not be NULL");
+    ULYSSES_ASSERT(uart->ops->get_receive_position != NULL,
+                   "uart does not support continuous receive position");
     return uart->ops->get_receive_position(uart, position);
 }
