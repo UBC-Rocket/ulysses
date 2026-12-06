@@ -24,6 +24,7 @@ target_sources(ulysses_io
         pwm/stm32/pwm_stm32.c
         spi/spi.c
         spi/stm32/spi_stm32.c
+        timer/timer.c
         uart/uart.c
         uart/stm32/uart_stm32.c
         uart/stm32/uart_dma_stm32.c
