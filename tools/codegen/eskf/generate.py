@@ -14,10 +14,10 @@ from .measurement.lidar import lidar_height_initialize, lidar_update
 from .state import IMU, ErrorState, ProcessNoise, State
 
 CODEGEN_OPTIONS = {
-    "include_math": False,  # include <tgmath.h> instead
+    "include_math": False,  # use type-generic math for the generated float kernels
     "with_header": True,
     "with_export": False,
-    "unroll_args": True,
+    "unroll_args": True,  # emit wrappers with named arguments for the firmware
     "casadi_real": "float",
     "casadi_int": "int",
 }
@@ -25,6 +25,10 @@ CODEGEN_OPTIONS = {
 INDEX_CLASSES = (State, ErrorState, IMU, ProcessNoise)
 
 
+## @brief emit the shared state and input layout as c constants.
+# @param output_dir destination directory for the generated header.
+# @param filename header basename without the extension.
+# @return path to the generated index header.
 def generate_index(output_dir: Path, filename: str = "eskf_indices"):
     lines = [
         "#ifndef ULYSSES_TOOLS_CODEGEN_ESKF_INDICES",
@@ -44,6 +48,7 @@ def generate_index(output_dir: Path, filename: str = "eskf_indices"):
 
             key = f"{prefix}_{name}"
 
+            # slices become an offset and size. scalar entries keep their index.
             if isinstance(value, slice):
                 if value.start is None or value.stop is None or value.step not in (None, 1):
                     raise ValueError(f"Invalid slice: {key}")
@@ -71,6 +76,10 @@ def generate_index(output_dir: Path, filename: str = "eskf_indices"):
     return output
 
 
+## @brief emit the casadi prediction and measurement kernels as c source and declarations.
+# @param output_dir destination directory for the generated source and header.
+# @param filename kernel basename without the extension.
+# @return paths to the generated source and header, in that order.
 def generate_model(output_dir: Path, filename: str = "eskf_kernels"):
     filename_with_suffix = filename + ".c"
 
@@ -80,6 +89,7 @@ def generate_model(output_dir: Path, filename: str = "eskf_kernels"):
     cg.add(prediction.find_function("ulysses_nominal_propagate"))
     cg.add(prediction)
 
+    # barometer and lidar share a scalar update. gnss uses position and velocity together.
     update_1d = measurement_update(1)
     update_6d = measurement_update(6)
 
@@ -93,6 +103,7 @@ def generate_model(output_dir: Path, filename: str = "eskf_kernels"):
     return source, source.with_suffix(".h")
 
 
+## @brief generate the eskf artifacts and install them in the requested directories.
 def main() -> None:
     parser = argparse.ArgumentParser(description="generate ESKF autogen C source and headers.")
     parser.add_argument("--header-dir", type=Path, required=True)
@@ -102,6 +113,7 @@ def main() -> None:
     args.header_dir.mkdir(parents=True, exist_ok=True)
     args.source_dir.mkdir(parents=True, exist_ok=True)
 
+    # stage generation in a temporary directory before moving completed outputs into place.
     with TemporaryDirectory() as temp_dir:
         temp_dir_path = Path(temp_dir)
 

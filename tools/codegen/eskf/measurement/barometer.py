@@ -5,6 +5,8 @@ from ..state import ErrorState, State
 from ..tangent import boxplus
 
 
+## @brief build the barometer model from world-frame vertical position.
+# @return casadi function that predicts altitude and its error-state jacobian.
 def barometer_measurement_model() -> ca.Function:
     x = ca.SX.sym("x", State.DIM)
     dx = ca.SX.sym("dx", ErrorState.DIM)
@@ -12,6 +14,7 @@ def barometer_measurement_model() -> ca.Function:
     z_hat = x[State.POS.start + 2]
     z_perturbed = boxplus(x, dx)[State.POS.start + 2]
 
+    # evaluate the error-state jacobian at the nominal state.
     H = ca.substitute(
         ca.jacobian(z_perturbed, dx),
         dx,
@@ -27,6 +30,9 @@ def barometer_measurement_model() -> ca.Function:
     )
 
 
+## @brief build the filter update for a barometric altitude sample.
+# @param update_1d generic scalar measurement update.
+# @return casadi function that applies the gated altitude correction.
 def barometer_update(update_1d: ca.Function) -> ca.Function:
     x = ca.MX.sym("x", State.DIM)
     P_upper = ca.MX.sym("P_upper", P_TRIU_PATTERN)
@@ -37,6 +43,7 @@ def barometer_update(update_1d: ca.Function) -> ca.Function:
     z_hat, H = barometer_measurement_model()(x)
     innovation = measured_altitude - z_hat
 
+    # the altitude variance is the scalar measurement covariance.
     x_next, P_next_upper, accepted, nis = update_1d(
         x, P_upper, innovation, H, altitude_variance, nis_threshold
     )
