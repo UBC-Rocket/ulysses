@@ -31,8 +31,8 @@
  * Author:          Tilen MAJERLE <tilen@majerle.eu>
  * Version:         v2.4.1
  */
-#ifndef ULYSSES_LIB_LWGPS_OPTS_H
-#define ULYSSES_LIB_LWGPS_OPTS_H
+#ifndef LWGPS_OPTS_HDR_H
+#define LWGPS_OPTS_HDR_H
 
 /*
  * Open "include/lwgps/lwgps_opt.h" and
@@ -47,4 +47,4 @@
 #define LWGPS_CFG_DISTANCE_BEARING 0
 #define LWGPS_CFG_CRC              1
 
-#endif /* ULYSSES_LIB_LWGPS_OPTS_H */
+#endif /* LWGPS_OPTS_HDR_H */
