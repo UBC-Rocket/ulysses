@@ -75,7 +75,6 @@ set_property(
 
 target_sources(ulysses_lib
     PRIVATE
-        eskf.c
         "${eskf_generated_c}"
 )
 
