@@ -51,10 +51,10 @@ const casadi_int* ulysses_eskf_prediction_update_sparsity_in(casadi_int i);
 const casadi_int* ulysses_eskf_prediction_update_sparsity_out(casadi_int i);
 int ulysses_eskf_prediction_update_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w);
 int ulysses_eskf_prediction_update_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w);
-#define ulysses_eskf_prediction_update_SZ_ARG 6
-#define ulysses_eskf_prediction_update_SZ_RES 2
-#define ulysses_eskf_prediction_update_SZ_IW 0
-#define ulysses_eskf_prediction_update_SZ_W 0
+#define ulysses_eskf_prediction_update_SZ_ARG 10
+#define ulysses_eskf_prediction_update_SZ_RES 4
+#define ulysses_eskf_prediction_update_SZ_IW 18
+#define ulysses_eskf_prediction_update_SZ_W 1893
 int ulysses_eskf_lidar_update(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem);
 int ulysses_eskf_lidar_update_unrolled(const casadi_real* x, const casadi_real* P_upper, const casadi_real* measured_range, const casadi_real* r_body_lidar, const casadi_real* range_variance, const casadi_real* nis_threshold, casadi_real* x_next, casadi_real* P_next_upper, casadi_real* accepted, casadi_real* nis, const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem);
 int ulysses_eskf_lidar_update_checkout(void);
@@ -70,10 +70,10 @@ const casadi_int* ulysses_eskf_lidar_update_sparsity_in(casadi_int i);
 const casadi_int* ulysses_eskf_lidar_update_sparsity_out(casadi_int i);
 int ulysses_eskf_lidar_update_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w);
 int ulysses_eskf_lidar_update_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w);
-#define ulysses_eskf_lidar_update_SZ_ARG 27
-#define ulysses_eskf_lidar_update_SZ_RES 12
-#define ulysses_eskf_lidar_update_SZ_IW 0
-#define ulysses_eskf_lidar_update_SZ_W 830
+#define ulysses_eskf_lidar_update_SZ_ARG 30
+#define ulysses_eskf_lidar_update_SZ_RES 14
+#define ulysses_eskf_lidar_update_SZ_IW 18
+#define ulysses_eskf_lidar_update_SZ_W 2194
 int ulysses_eskf_barometer_update(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem);
 int ulysses_eskf_barometer_update_unrolled(const casadi_real* x, const casadi_real* P_upper, const casadi_real* measured_altitude, const casadi_real* altitude_variance, const casadi_real* nis_threshold, casadi_real* x_next, casadi_real* P_next_upper, casadi_real* accepted, casadi_real* nis, const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem);
 int ulysses_eskf_barometer_update_checkout(void);
@@ -89,10 +89,10 @@ const casadi_int* ulysses_eskf_barometer_update_sparsity_in(casadi_int i);
 const casadi_int* ulysses_eskf_barometer_update_sparsity_out(casadi_int i);
 int ulysses_eskf_barometer_update_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w);
 int ulysses_eskf_barometer_update_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w);
-#define ulysses_eskf_barometer_update_SZ_ARG 26
-#define ulysses_eskf_barometer_update_SZ_RES 12
-#define ulysses_eskf_barometer_update_SZ_IW 0
-#define ulysses_eskf_barometer_update_SZ_W 822
+#define ulysses_eskf_barometer_update_SZ_ARG 29
+#define ulysses_eskf_barometer_update_SZ_RES 14
+#define ulysses_eskf_barometer_update_SZ_IW 18
+#define ulysses_eskf_barometer_update_SZ_W 2186
 int ulysses_eskf_gnss_update(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem);
 int ulysses_eskf_gnss_update_unrolled(const casadi_real* x, const casadi_real* P_upper, const casadi_real* position_velocity, const casadi_real* R, const casadi_real* nis_threshold, casadi_real* x_next, casadi_real* P_next_upper, casadi_real* accepted, casadi_real* nis, const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem);
 int ulysses_eskf_gnss_update_checkout(void);
@@ -108,10 +108,10 @@ const casadi_int* ulysses_eskf_gnss_update_sparsity_in(casadi_int i);
 const casadi_int* ulysses_eskf_gnss_update_sparsity_out(casadi_int i);
 int ulysses_eskf_gnss_update_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w);
 int ulysses_eskf_gnss_update_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w);
-#define ulysses_eskf_gnss_update_SZ_ARG 26
-#define ulysses_eskf_gnss_update_SZ_RES 12
-#define ulysses_eskf_gnss_update_SZ_IW 0
-#define ulysses_eskf_gnss_update_SZ_W 1499
+#define ulysses_eskf_gnss_update_SZ_ARG 29
+#define ulysses_eskf_gnss_update_SZ_RES 14
+#define ulysses_eskf_gnss_update_SZ_IW 18
+#define ulysses_eskf_gnss_update_SZ_W 3043
 void eskf_kernels_casadi_version(int* major, int* minor, int* patch);
 int eskf_kernels_casadi_int_size(void);
 int eskf_kernels_casadi_real_size(void);

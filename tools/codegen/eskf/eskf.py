@@ -8,12 +8,12 @@ from .tangent import error_state_prediction_jacobians
 
 
 def prediction_update() -> ca.Function:
-    x = ca.SX.sym("x", State.DIM)
-    imu = ca.SX.sym("u", IMU.DIM)
-    g = ca.SX.sym("g", 3)
-    dt = ca.SX.sym("dt")
-    P_upper = ca.SX.sym("P_upper", P_TRIU_PATTERN)
-    Q_diag = ca.SX.sym("Q_diag", ProcessNoise.DIM)
+    x = ca.MX.sym("x", State.DIM)
+    imu = ca.MX.sym("u", IMU.DIM)
+    g = ca.MX.sym("g", 3)
+    dt = ca.MX.sym("dt")
+    P_upper = ca.MX.sym("P_upper", P_TRIU_PATTERN)
+    Q_diag = ca.MX.sym("Q_diag", ProcessNoise.DIM)
 
     x_next = nominal_state_model()(x, imu, g, dt)
     F, G = error_state_prediction_jacobians()(x, imu, dt)
@@ -46,24 +46,42 @@ def _measurement_innovation(m: int) -> ca.Function:
 
     nis = ca.sumsqr(ca.solve(U.T, innovation))
 
-    return ca.Function(f"measurement_innovation_{m}d", [P_upper, innovation, H, R], [U, PHt, nis])
+    return ca.Function(
+        f"measurement_innovation_{m}d",
+        [P_upper, innovation, H, R],
+        [U, PHt, nis],
+    )
+
+
+def _measurement_gain(m: int) -> ca.Function:
+    U_TRIU_PATTERN = ca.Sparsity.upper(m)
+
+    U = ca.SX.sym("U", U_TRIU_PATTERN)
+    PHt = ca.SX.sym("PHt", ErrorState.DIM, m)
+
+    Y = ca.solve(U.T, PHt.T)
+    K = ca.solve(U, Y).T
+
+    return ca.Function(
+        f"measurement_gain_{m}d",
+        [U, PHt],
+        [K],
+    )
 
 
 def _measurement_switch(m: int) -> ca.Function:
     U_TRIU_PATTERN = ca.Sparsity.upper(m)
 
     n = ErrorState.DIM
-    x = ca.SX.sym("x", State.DIM)
-    P_upper = ca.SX.sym("P_upper", P_TRIU_PATTERN)
-    innovation = ca.SX.sym("innovation", m)
-    H = ca.SX.sym("H", m, n)
-    R = ca.SX.sym("R", m, m)
-    U = ca.SX.sym("U", U_TRIU_PATTERN)
-    PHt = ca.SX.sym("PHt", n, m)
+    x = ca.MX.sym("x", State.DIM)
+    P_upper = ca.MX.sym("P_upper", P_TRIU_PATTERN)
+    innovation = ca.MX.sym("innovation", m)
+    H = ca.MX.sym("H", m, n)
+    R = ca.MX.sym("R", m, m)
+    U = ca.MX.sym("U", U_TRIU_PATTERN)
+    PHt = ca.MX.sym("PHt", n, m)
 
-    Y = ca.solve(U.T, PHt.T)
-    K = ca.solve(U, Y).T
-
+    K = _measurement_gain(m)(U, PHt)
     dx = K @ innovation
     x_next, G_reset = error_state_injection_model()(x, dx)
 
