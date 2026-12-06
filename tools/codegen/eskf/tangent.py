@@ -2,7 +2,7 @@ import casadi as ca
 
 from .geometry import so3
 from .geometry.quaternion import quat2rot, quatconj, quatmul
-from .state import IMU, ErrorState, ProcessNoise, State, dt, dx, n, u, x
+from .state import IMU, ErrorState, ProcessNoise, State, dt, dx, imu, process_noise, x
 
 
 def boxplus(x: ca.SX, dx: ca.SX) -> ca.SX:
@@ -54,16 +54,16 @@ def tangent_state_model() -> ca.Function:
     dbb = dx[ErrorState.BARO_BIAS]
     dhg = dx[ErrorState.GND_HEIGHT]
 
-    nw = n[ProcessNoise.GYRO]
-    na = n[ProcessNoise.ACCEL]
-    nbw = n[ProcessNoise.GYRO_BIAS]
-    nba = n[ProcessNoise.ACCEL_BIAS]
-    nbb = n[ProcessNoise.BARO_BIAS]
-    nhg = n[ProcessNoise.GND_HEIGHT]
+    nw = process_noise[ProcessNoise.GYRO]
+    na = process_noise[ProcessNoise.ACCEL]
+    nbw = process_noise[ProcessNoise.GYRO_BIAS]
+    nba = process_noise[ProcessNoise.ACCEL_BIAS]
+    nbb = process_noise[ProcessNoise.BARO_BIAS]
+    nhg = process_noise[ProcessNoise.GND_HEIGHT]
 
     # Bias-corrected IMU measurements
-    w_nom = u[IMU.GYRO] - bw
-    a_nom = u[IMU.ACCEL] - ba
+    w_nom = imu[IMU.GYRO] - bw
+    a_nom = imu[IMU.ACCEL] - ba
 
     phi = w_nom * dt
 
@@ -96,11 +96,11 @@ def tangent_state_model() -> ca.Function:
 
     # Jacobians
     F = ca.jacobian(dx_next, dx)
-    G = ca.jacobian(dx_next, n)
+    G = ca.jacobian(dx_next, process_noise)
 
     return ca.Function(
         "error_state_jacobians",
-        [x, u, dt],
+        [x, imu, dt],
         [F, G],
         ["x", "u", "dt"],
         ["F", "G"],

@@ -43,13 +43,13 @@ class ProcessNoise:
     DIM = 14
 
 
-# Nominal state
-u = ca.SX.sym("u", IMU.DIM)
+# imu measurement
+imu = ca.SX.sym("u", IMU.DIM)
 
 x = ca.SX.sym("x", State.DIM)
 dx = ca.SX.sym("dx", ErrorState.DIM)
 
-n = ca.SX.sym("n", ProcessNoise.DIM)
+process_noise = ca.SX.sym("n", ProcessNoise.DIM)
 
 # Parameters
 g = ca.SX.sym("g", 3)

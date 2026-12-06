@@ -2,7 +2,7 @@ import casadi as ca
 
 from .geometry import so3
 from .geometry.quaternion import quat2rot, quatmul, quatnormalize
-from .state import IMU, State, dt, g, u, x
+from .state import IMU, State, dt, g, imu, x
 
 
 def nominal_state_model() -> ca.Function:
@@ -14,8 +14,8 @@ def nominal_state_model() -> ca.Function:
     bb = x[State.BARO_BIAS]
     hg = x[State.GND_HEIGHT]
 
-    w_meas = u[IMU.GYRO]
-    a_meas = u[IMU.ACCEL]
+    w_meas = imu[IMU.GYRO]
+    a_meas = imu[IMU.ACCEL]
 
     w_nom = w_meas - bw
     a_nom = a_meas - ba
@@ -37,7 +37,7 @@ def nominal_state_model() -> ca.Function:
 
     return ca.Function(
         "nominal_propagate",
-        [x, u, g, dt],
+        [x, imu, g, dt],
         [x_next],
         ["x", "u", "g", "dt"],
         ["x_next"],
