@@ -109,3 +109,34 @@ def height_initialization_model() -> ca.Function:
         ["x", "range", "offset"],
         ["initialized", "J", "L"],
     )
+
+
+def lidar_height_initialize() -> ca.Function:
+    """Initialize vertical position and its covariance from a lidar range."""
+    x = ca.SX.sym("x", State.DIM)
+    P_upper = ca.SX.sym("P_upper", P_TRIU_PATTERN)
+    measured_range = ca.SX.sym("measured_range")
+    r_body_lidar = ca.SX.sym("r_body_lidar", 3)
+    range_variance = ca.SX.sym("range_variance")
+
+    x_next, J, L = height_initialization_model()(x, measured_range, r_body_lidar)
+    Z_IDX = ErrorState.POS.start + 2
+
+    height_jacobian = J[Z_IDX, :]
+    cross_covariance = height_jacobian @ ca.triu2symm(P_upper)
+
+    # only the initialized height changes, so update its row and column in packed P.
+    P_next_upper = ca.SX(P_upper)
+    P_next_upper[:Z_IDX, Z_IDX] = cross_covariance[:, :Z_IDX].T
+    P_next_upper[Z_IDX, Z_IDX + 1 :] = cross_covariance[:, Z_IDX + 1 :]
+    P_next_upper[Z_IDX, Z_IDX] = (
+        cross_covariance @ height_jacobian.T + L[Z_IDX] ** 2 * range_variance
+    )
+
+    return ca.Function(
+        "ulysses_eskf_lidar_height_initialize",
+        [x, P_upper, measured_range, r_body_lidar, range_variance],
+        [x_next, P_next_upper],
+        ["x", "P_upper", "measured_range", "r_body_lidar", "range_variance"],
+        ["x_next", "P_next_upper"],
+    )

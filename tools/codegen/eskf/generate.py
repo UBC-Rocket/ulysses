@@ -10,7 +10,7 @@ import casadi as ca
 from .eskf import measurement_update, prediction_update
 from .measurement.barometer import barometer_update
 from .measurement.gnss import gnss_update
-from .measurement.lidar import lidar_update
+from .measurement.lidar import lidar_height_initialize, lidar_update
 from .nominal import nominal_state_model
 from .state import IMU, ErrorState, ProcessNoise, State
 
@@ -84,6 +84,7 @@ def generate_model(output_dir: Path, filename: str = "eskf_kernels"):
     update_6d = measurement_update(6)
 
     cg.add(lidar_update(update_1d))
+    cg.add(lidar_height_initialize())
     cg.add(barometer_update(update_1d))
     cg.add(gnss_update(update_6d))
 

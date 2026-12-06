@@ -74,6 +74,25 @@ int ulysses_eskf_lidar_update_work_bytes(casadi_int *sz_arg, casadi_int* sz_res,
 #define ulysses_eskf_lidar_update_SZ_RES 14
 #define ulysses_eskf_lidar_update_SZ_IW 18
 #define ulysses_eskf_lidar_update_SZ_W 2194
+int ulysses_eskf_lidar_height_initialize(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem);
+int ulysses_eskf_lidar_height_initialize_unrolled(const casadi_real* x, const casadi_real* P_upper, const casadi_real* measured_range, const casadi_real* r_body_lidar, const casadi_real* range_variance, casadi_real* x_next, casadi_real* P_next_upper, const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem);
+int ulysses_eskf_lidar_height_initialize_checkout(void);
+void ulysses_eskf_lidar_height_initialize_release(int mem);
+void ulysses_eskf_lidar_height_initialize_incref(void);
+void ulysses_eskf_lidar_height_initialize_decref(void);
+casadi_int ulysses_eskf_lidar_height_initialize_n_in(void);
+casadi_int ulysses_eskf_lidar_height_initialize_n_out(void);
+casadi_real ulysses_eskf_lidar_height_initialize_default_in(casadi_int i);
+const char* ulysses_eskf_lidar_height_initialize_name_in(casadi_int i);
+const char* ulysses_eskf_lidar_height_initialize_name_out(casadi_int i);
+const casadi_int* ulysses_eskf_lidar_height_initialize_sparsity_in(casadi_int i);
+const casadi_int* ulysses_eskf_lidar_height_initialize_sparsity_out(casadi_int i);
+int ulysses_eskf_lidar_height_initialize_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w);
+int ulysses_eskf_lidar_height_initialize_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w);
+#define ulysses_eskf_lidar_height_initialize_SZ_ARG 5
+#define ulysses_eskf_lidar_height_initialize_SZ_RES 2
+#define ulysses_eskf_lidar_height_initialize_SZ_IW 0
+#define ulysses_eskf_lidar_height_initialize_SZ_W 0
 int ulysses_eskf_barometer_update(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem);
 int ulysses_eskf_barometer_update_unrolled(const casadi_real* x, const casadi_real* P_upper, const casadi_real* measured_altitude, const casadi_real* altitude_variance, const casadi_real* nis_threshold, casadi_real* x_next, casadi_real* P_next_upper, casadi_real* accepted, casadi_real* nis, const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem);
 int ulysses_eskf_barometer_update_checkout(void);
