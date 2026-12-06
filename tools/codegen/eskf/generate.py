@@ -10,7 +10,7 @@ import casadi as ca
 from .injection import injection_model
 from .nominal import nominal_state_model
 from .state import IMU, ErrorState, ProcessNoise, State
-from .tangent import tangent_state_model
+from .tangent import error_state_prediction_jacobians
 
 CODEGEN_OPTIONS = {
     "include_math": False, # include <tgmath.h> instead
@@ -82,7 +82,7 @@ def generate_model(output_dir: Path, filename: str = "eskf_model"):
     cg = ca.CodeGenerator(filename_with_suffix, CODEGEN_OPTIONS)
     cg.add_include("tgmath.h")
     cg.add(nominal_state_model())
-    cg.add(tangent_state_model())
+    cg.add(error_state_prediction_jacobians())
     cg.add(injection_model())
     source = Path(cg.generate(str(output_dir) + os.sep))
     

@@ -1,7 +1,7 @@
 import casadi as ca
 
-from ..geometry.quaternion import quat2rotmat
-from ..state import ErrorState, State, dx, x
+from ..geometry.quaternion import quat2rot
+from ..state import ErrorState, State
 from ..tangent import boxminus, boxplus
 
 
@@ -20,7 +20,7 @@ def predict_lidar(
     q = x[State.QUAT]
     hg = x[State.GND_HEIGHT]
 
-    R = quat2rotmat(q)
+    R = quat2rot(q)
     p_lidar = p + R @ r_body_lidar_m
     down_body = ca.DM([0, 0, -1])
     down_world = R @ down_body
@@ -30,6 +30,8 @@ def predict_lidar(
 
 def lidar_model() -> ca.Function:
     """Build a range/Jacobian function taking x and a body-frame lidar offset."""
+    x = ca.SX.sym("x", State.DIM)
+    dx = ca.SX.sym("dx", ErrorState.DIM)
     r_body_lidar = ca.SX.sym("t_body_lidar", 3)
 
     # Predicted measurement
@@ -58,7 +60,7 @@ def initialize_height(x: ca.SX, measured_range: ca.SX, offset: ca.SX) -> ca.SX:
     q = x[State.QUAT]
     hg = x[State.GND_HEIGHT]
 
-    Rq = quat2rotmat(q)
+    Rq = quat2rot(q)
 
     # z_body = hg + r*R_zz - (R*l)_z
     initialized[State.POS.start + 2] = hg + measured_range * Rq[2, 2] - (Rq @ offset)[2]
@@ -67,6 +69,8 @@ def initialize_height(x: ca.SX, measured_range: ca.SX, offset: ca.SX) -> ca.SX:
 
 
 def height_initialization_model() -> ca.Function:
+    x = ca.SX.sym("x", State.DIM)
+    dx = ca.SX.sym("dx", ErrorState.DIM)
     measured_range = ca.SX.sym("range")
     offset = ca.SX.sym("offset", 3)
     noise = ca.SX.sym("range_noise")

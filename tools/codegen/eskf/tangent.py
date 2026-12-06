@@ -2,7 +2,7 @@ import casadi as ca
 
 from .geometry import so3
 from .geometry.quaternion import quat2rot, quatconj, quatmul
-from .state import IMU, ErrorState, ProcessNoise, State, dt, dx, imu, process_noise, x
+from .state import IMU, ErrorState, ProcessNoise, State
 
 
 def boxplus(x: ca.SX, dx: ca.SX) -> ca.SX:
@@ -40,7 +40,7 @@ def boxminus(x1: ca.SX, x2: ca.SX) -> ca.SX:
     return out
 
 
-def tangent_state_model() -> ca.Function:
+def propagate_error(x: ca.SX, dx: ca.SX, imu: ca.SX, process_noise: ca.SX, dt: ca.SX) -> ca.SX:
     # Nominal state
     q = x[State.QUAT]
     bw = x[State.GYRO_BIAS]
@@ -94,7 +94,17 @@ def tangent_state_model() -> ca.Function:
     dx_next[ErrorState.BARO_BIAS] = dbb + nbb
     dx_next[ErrorState.GND_HEIGHT] = dhg + nhg
 
-    # Jacobians
+    return dx_next
+
+
+def error_state_prediction_jacobians() -> ca.Function:
+    x = ca.SX.sym("x", State.DIM)
+    dx = ca.SX.sym("dx", ErrorState.DIM)
+    imu = ca.SX.sym("u", IMU.DIM)
+    process_noise = ca.SX.sym("n", ProcessNoise.DIM)
+    dt = ca.SX.sym("dt")
+
+    dx_next = propagate_error(x, dx, imu, process_noise, dt)
     F = ca.jacobian(dx_next, dx)
     G = ca.jacobian(dx_next, process_noise)
 

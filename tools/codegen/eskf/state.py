@@ -1,6 +1,3 @@
-import casadi as ca
-
-
 class State:
     POS = slice(0, 3)
     VEL = slice(3, 6)
@@ -41,16 +38,3 @@ class ProcessNoise:
     GND_HEIGHT = 13
 
     DIM = 14
-
-
-# imu measurement
-imu = ca.SX.sym("u", IMU.DIM)
-
-x = ca.SX.sym("x", State.DIM)
-dx = ca.SX.sym("dx", ErrorState.DIM)
-
-process_noise = ca.SX.sym("n", ProcessNoise.DIM)
-
-# Parameters
-g = ca.SX.sym("g", 3)
-dt = ca.SX.sym("dt")
