@@ -24,14 +24,12 @@ set(eskf_header_dir "${ULYSSES_PROJECT_INCLUDE_DIR}/lib/eskf/generated")
 set(eskf_source_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 set(eskf_generated_h
-    "${eskf_header_dir}/eskf_model.h"
+    "${eskf_header_dir}/eskf_kernels.h"
     "${eskf_header_dir}/eskf_indices.h"
-    # "${eskf_header_dir}/eskf_measurement.h"
 )
 
 set(eskf_generated_c
-    "${eskf_source_dir}/eskf_model.c"
-    # "${eskf_source_dir}/eskf_measurement.h"
+    "${eskf_source_dir}/eskf_kernels.c"
 )
 
 add_custom_command(

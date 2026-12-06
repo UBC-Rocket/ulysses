@@ -68,9 +68,9 @@ def _measurement_switch(m: int) -> ca.Function:
     x_next, G_reset = error_state_injection_model()(x, dx)
 
     P = ca.triu2symm(P_upper)
-    A = ca.SX.eye(n) - K @ H
-
-    P_corrected = A @ P @ A.T + K @ R @ K.T
+    # Apply I - K @ H on both sides using the measurement-sized factors.
+    AP = P - K @ PHt.T
+    P_corrected = AP - (AP @ H.T) @ K.T + K @ R @ K.T
     P_next = G_reset @ P_corrected @ G_reset.T
     P_next_upper = ca.project(P_next, P_TRIU_PATTERN)
 

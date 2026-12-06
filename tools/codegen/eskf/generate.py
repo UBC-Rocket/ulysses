@@ -7,13 +7,15 @@ from tempfile import TemporaryDirectory
 
 import casadi as ca
 
-from .injection import injection_model
+from .eskf import measurement_update, prediction_update
+from .measurement.barometer import barometer_update
+from .measurement.gnss import gnss_update
+from .measurement.lidar import lidar_update
 from .nominal import nominal_state_model
 from .state import IMU, ErrorState, ProcessNoise, State
-from .tangent import error_state_prediction_jacobians
 
 CODEGEN_OPTIONS = {
-    "include_math": False, # include <tgmath.h> instead
+    "include_math": False,  # include <tgmath.h> instead
     "with_header": True,
     "with_export": False,
     "unroll_args": True,
@@ -26,14 +28,14 @@ INDEX_CLASSES = (State, ErrorState, IMU, ProcessNoise)
 
 def generate_index(output_dir: Path, filename: str = "eskf_indices"):
     lines = [
-            "#ifndef ULYSSES_TOOLS_CODEGEN_ESKF_INDICES",
-            "#define ULYSSES_TOOLS_CODEGEN_ESKF_INDICES",
-            "",
-            "// Auto-generated. Do not edit.",
-            "",
-            "enum {",
-        ]
-    
+        "#ifndef ULYSSES_TOOLS_CODEGEN_ESKF_INDICES",
+        "#define ULYSSES_TOOLS_CODEGEN_ESKF_INDICES",
+        "",
+        "// Auto-generated. Do not edit.",
+        "",
+        "enum {",
+    ]
+
     for cls in INDEX_CLASSES:
         prefix = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", cls.__name__).upper()
 
@@ -58,42 +60,36 @@ def generate_index(output_dir: Path, filename: str = "eskf_indices"):
 
         lines.append("")
 
-    lines.extend(
-        [
-            "};",
-            "",
-            "#endif // ULYSSES_TOOLS_CODEGEN_ESKF_INDICES"
-        ]
-    )
-    
+    lines.extend(["};", "", "#endif // ULYSSES_TOOLS_CODEGEN_ESKF_INDICES"])
+
     contents = "\n".join(lines) + "\n"
-    
+
     filename_with_suffix = filename + ".h"
-    
+
     output = output_dir / filename_with_suffix
     output.write_text(contents, encoding="utf-8")
-    
-    return output
-    
 
-def generate_model(output_dir: Path, filename: str = "eskf_model"):
+    return output
+
+
+def generate_model(output_dir: Path, filename: str = "eskf_kernels"):
     filename_with_suffix = filename + ".c"
-    
+
     cg = ca.CodeGenerator(filename_with_suffix, CODEGEN_OPTIONS)
     cg.add_include("tgmath.h")
     cg.add(nominal_state_model())
-    cg.add(error_state_prediction_jacobians())
-    cg.add(injection_model())
+    cg.add(prediction_update())
+
+    update_1d = measurement_update(1)
+    update_6d = measurement_update(6)
+
+    cg.add(lidar_update(update_1d))
+    cg.add(barometer_update(update_1d))
+    cg.add(gnss_update(update_6d))
+
     source = Path(cg.generate(str(output_dir) + os.sep))
-    
+
     return source, source.with_suffix(".h")
-    
-    
-# def generate_measurement(output_dir: Path, filename: str = "eskf_measurment") -> None:
-#     filename_with_suffix = filename + ".c"
-#     measurement = ca.CodeGenerator(filename_with_suffix, CODEGEN_OPTIONS)
-#     measurement.generate(str(output_dir) + os.sep)
-    
 
 
 def main() -> None:
@@ -104,23 +100,19 @@ def main() -> None:
 
     args.header_dir.mkdir(parents=True, exist_ok=True)
     args.source_dir.mkdir(parents=True, exist_ok=True)
-    
+
     with TemporaryDirectory() as temp_dir:
         temp_dir_path = Path(temp_dir)
-        
+
         index_header = generate_index(temp_dir_path)
         model_source, model_header = generate_model(temp_dir_path)
-        # generate_measurement(temp_dir_path)
-        
-        headers = (index_header, model_header)
-        sources = (model_source, )
-    
-        for header in headers:
+
+        for header in (index_header, model_header):
             shutil.move(header, args.header_dir / header.name)
-        
-        for source in sources:
+
+        for source in (model_source,):
             shutil.move(source, args.source_dir / source.name)
-        
-        
+
+
 if __name__ == "__main__":
     main()
