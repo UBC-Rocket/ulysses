@@ -18,7 +18,7 @@ def barometer_model() -> ca.Function:
     )
 
     return ca.Function(
-        "barometer_measurement",
+        "ulysses_eskf_barometer_measurement",
         [x],
         [z_hat, H],
         ["x"],

@@ -9,10 +9,6 @@ def predict_lidar(
     x: ca.SX,
     r_body_lidar_m: ca.SX,
 ) -> ca.SX:
-    """Predict ground range using the offset from the state origin to the lidar.
-
-    r_body_lidar is expressed in body coordinates, in metres.
-    """
     assert x.shape == (State.DIM, 1)
     assert r_body_lidar_m.shape == (3, 1)
 
@@ -28,8 +24,7 @@ def predict_lidar(
     return (hg - p_lidar[2]) / down_world[2]
 
 
-def lidar_model() -> ca.Function:
-    """Build a range/Jacobian function taking x and a body-frame lidar offset."""
+def lidar_measurement_model() -> ca.Function:
     x = ca.SX.sym("x", State.DIM)
     dx = ca.SX.sym("dx", ErrorState.DIM)
     r_body_lidar = ca.SX.sym("t_body_lidar", 3)
@@ -47,7 +42,7 @@ def lidar_model() -> ca.Function:
     )
 
     return ca.Function(
-        "lidar_measurement",
+        "ulysses_eskf_lidar_measurement",
         [x, r_body_lidar],
         [z_hat, H],
         ["x", "t_body_lidar"],
@@ -86,7 +81,7 @@ def height_initialization_model() -> ca.Function:
     L = ca.substitute(ca.jacobian(error, noise), perturbations, zeros)
 
     return ca.Function(
-        "height_initialize",
+        "ulysses_eskf_height_initialize",
         [x, measured_range, offset],
         [
             initialized,

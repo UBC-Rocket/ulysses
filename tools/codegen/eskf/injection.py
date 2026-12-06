@@ -6,7 +6,7 @@ from .state import ErrorState, State
 from .tangent import boxplus
 
 
-def injection_model() -> ca.Function:
+def error_state_injection_model() -> ca.Function:
     x = ca.SX.sym("x", State.DIM)
     dx = ca.SX.sym("dx", ErrorState.DIM)
 
@@ -17,7 +17,7 @@ def injection_model() -> ca.Function:
     G_reset[ErrorState.ATT, ErrorState.ATT] = so3.right_jacobian(dx[ErrorState.ATT])
 
     return ca.Function(
-        "error_state_inject",
+        "ulysses_eskf_inject_error_state",
         [x, dx],
         [ca.densify(x_injected), G_reset],
         ["x", "dx"],

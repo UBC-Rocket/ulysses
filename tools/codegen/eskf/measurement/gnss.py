@@ -4,7 +4,7 @@ from ..state import ErrorState, State
 from ..tangent import boxplus
 
 
-def gnss_model() -> ca.Function:
+def gnss_measurement_model() -> ca.Function:
     x = ca.SX.sym("x", State.DIM)
     dx = ca.SX.sym("dx", ErrorState.DIM)
 
@@ -20,7 +20,7 @@ def gnss_model() -> ca.Function:
     )
 
     return ca.Function(
-        "gnss_measurement",
+        "ulysses_eskf_gnss_measurement",
         [x],
         [z_hat, H],
         ["x"],

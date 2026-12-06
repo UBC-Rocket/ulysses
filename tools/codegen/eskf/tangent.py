@@ -23,7 +23,7 @@ def boxplus(x: ca.SX, dx: ca.SX) -> ca.SX:
 
 
 def boxminus(x1: ca.SX, x2: ca.SX) -> ca.SX:
-    """Compute the 17D error between two 18D nominal states."""
+    # Compute the 17D error between two 18D nominal states.
     assert x1.shape == (State.DIM, 1)
     assert x2.shape == (State.DIM, 1)
 
@@ -109,7 +109,7 @@ def error_state_prediction_jacobians() -> ca.Function:
     G = ca.jacobian(dx_next, process_noise)
 
     return ca.Function(
-        "error_state_jacobians",
+        "ulysses_eskf_error_state_jacobians",
         [x, imu, dt],
         [F, G],
         ["x", "u", "dt"],

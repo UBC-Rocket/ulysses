@@ -40,7 +40,7 @@ def nominal_state_model() -> ca.Function:
     x_next[State.GND_HEIGHT] = hg
 
     return ca.Function(
-        "nominal_propagate",
+        "ulysses_nominal_propagate",
         [x, imu, g, dt],
         [x_next],
         ["x", "u", "g", "dt"],
