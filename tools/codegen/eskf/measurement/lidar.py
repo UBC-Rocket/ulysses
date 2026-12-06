@@ -1,5 +1,6 @@
 import casadi as ca
 
+from ..covariance import P_TRIU_PATTERN
 from ..geometry.quaternion import quat2rot
 from ..state import ErrorState, State
 from ..tangent import boxminus, boxplus
@@ -24,7 +25,7 @@ def _predict_lidar(x: ca.SX, r_body_lidar_m: ca.SX) -> ca.SX:
 def lidar_measurement_model() -> ca.Function:
     x = ca.SX.sym("x", State.DIM)
     dx = ca.SX.sym("dx", ErrorState.DIM)
-    r_body_lidar = ca.SX.sym("t_body_lidar", 3)
+    r_body_lidar = ca.SX.sym("r_body_lidar", 3)
 
     # Predicted measurement
     z_hat = _predict_lidar(x, r_body_lidar)
@@ -42,8 +43,30 @@ def lidar_measurement_model() -> ca.Function:
         "ulysses_eskf_lidar_measurement",
         [x, r_body_lidar],
         [z_hat, H],
-        ["x", "t_body_lidar"],
-        ["z_hat", "H"],
+    )
+
+
+def lidar_update(update_1d: ca.Function) -> ca.Function:
+    x = ca.MX.sym("x", State.DIM)
+    P_upper = ca.MX.sym("P_upper", P_TRIU_PATTERN)
+    measured_range = ca.MX.sym("measured_range")
+    r_body_lidar = ca.MX.sym("r_body_lidar", 3)
+    range_variance = ca.MX.sym("range_variance")
+    nis_threshold = ca.MX.sym("nis_threshold")
+
+    z_hat, H = lidar_measurement_model()(x, r_body_lidar)
+    innovation = measured_range - z_hat
+
+    x_next, P_next_upper, accepted, nis = update_1d(
+        x, P_upper, innovation, H, range_variance, nis_threshold
+    )
+
+    return ca.Function(
+        "ulysses_eskf_lidar_update",
+        [x, P_upper, measured_range, r_body_lidar, range_variance, nis_threshold],
+        [x_next, P_next_upper, accepted, nis],
+        ["x", "P_upper", "measured_range", "r_body_lidar", "range_variance", "nis_threshold"],
+        ["x_next", "P_next_upper", "accepted", "nis"],
     )
 
 
@@ -69,7 +92,9 @@ def height_initialization_model() -> ca.Function:
 
     initialized = _initialize_height(x, measured_range, offset)
 
-    error = boxminus(_initialize_height(boxplus(x, dx), measured_range + noise, offset), initialized)
+    error = boxminus(
+        _initialize_height(boxplus(x, dx), measured_range + noise, offset), initialized
+    )
 
     perturbations = ca.vertcat(dx, noise)
     zeros = ca.SX.zeros(ErrorState.DIM + 1, 1)
@@ -80,11 +105,7 @@ def height_initialization_model() -> ca.Function:
     return ca.Function(
         "ulysses_eskf_height_initialize",
         [x, measured_range, offset],
-        [
-            initialized,
-            J,
-            L,
-        ],
+        [initialized, J, L],
         ["x", "range", "offset"],
         ["initialized", "J", "L"],
     )
