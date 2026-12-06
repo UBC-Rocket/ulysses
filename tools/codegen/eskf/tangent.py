@@ -101,7 +101,7 @@ def tangent_state_model() -> ca.Function:
     return ca.Function(
         "error_state_jacobians",
         [x, u, dt],
-        [ca.densify(F), ca.densify(G)],
+        [F, G],
         ["x", "u", "dt"],
         ["F", "G"],
     )

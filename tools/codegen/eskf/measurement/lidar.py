@@ -47,7 +47,7 @@ def lidar_model() -> ca.Function:
     return ca.Function(
         "lidar_measurement",
         [x, r_body_lidar],
-        [z_hat, ca.densify(H)],
+        [z_hat, H],
         ["x", "t_body_lidar"],
         ["z_hat", "H"],
     )
@@ -86,8 +86,8 @@ def height_initialization_model() -> ca.Function:
         [x, measured_range, offset],
         [
             initialized,
-            ca.densify(J),
-            ca.densify(L),
+            J,
+            L,
         ],
         ["x", "range", "offset"],
         ["initialized", "J", "L"],

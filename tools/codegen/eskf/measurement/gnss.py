@@ -19,7 +19,7 @@ def gnss_model() -> ca.Function:
     return ca.Function(
         "gnss_measurement",
         [x],
-        [z_hat, ca.densify(H)],
+        [z_hat, H],
         ["x"],
         ["z_hat", "H"],
     )

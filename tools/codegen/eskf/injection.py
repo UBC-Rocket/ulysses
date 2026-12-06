@@ -16,7 +16,7 @@ def injection_model() -> ca.Function:
     return ca.Function(
         "error_state_inject",
         [x, dx],
-        [ca.densify(x_injected), ca.densify(G_reset)],
+        [ca.densify(x_injected), G_reset],
         ["x", "dx"],
         ["x_injected", "G_reset"],
     )
