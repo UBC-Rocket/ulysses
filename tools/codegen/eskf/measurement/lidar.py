@@ -2,8 +2,9 @@ import casadi as ca
 
 from ..covariance import P_TRIU_PATTERN
 from ..geometry.quaternion import quat2rot
+from ..geometry.so3 import skew_sym
 from ..state import ErrorState, State
-from ..tangent import boxminus, boxplus
+from ..tangent import boxplus
 
 
 def _predict_lidar(x: ca.SX, r_body_lidar_m: ca.SX) -> ca.SX:
@@ -85,22 +86,21 @@ def _initialize_height(x: ca.SX, measured_range: ca.SX, offset: ca.SX) -> ca.SX:
 
 def height_initialization_model() -> ca.Function:
     x = ca.SX.sym("x", State.DIM)
-    dx = ca.SX.sym("dx", ErrorState.DIM)
     measured_range = ca.SX.sym("range")
     offset = ca.SX.sym("offset", 3)
-    noise = ca.SX.sym("range_noise")
 
     initialized = _initialize_height(x, measured_range, offset)
+    height = ErrorState.POS.start + 2
+    world_z_row = quat2rot(x[State.QUAT])[2, :]
+    height_vector = ca.vertcat(0, 0, measured_range) - offset
 
-    error = boxminus(
-        _initialize_height(boxplus(x, dx), measured_range + noise, offset), initialized
-    )
-
-    perturbations = ca.vertcat(dx, noise)
-    zeros = ca.SX.zeros(ErrorState.DIM + 1, 1)
-
-    J = ca.substitute(ca.jacobian(error, dx), perturbations, zeros)
-    L = ca.substitute(ca.jacobian(error, noise), perturbations, zeros)
+    # A right attitude perturbation changes R @ v by -R @ skew(v) @ dtheta.
+    J = ca.SX.eye(ErrorState.DIM)
+    J[height, height] = 0
+    J[height, ErrorState.ATT] = -world_z_row @ skew_sym(height_vector)
+    J[height, ErrorState.GND_HEIGHT] = 1
+    L = ca.SX.zeros(ErrorState.DIM, 1)
+    L[height] = world_z_row[2]
 
     return ca.Function(
         "ulysses_eskf_height_initialize",

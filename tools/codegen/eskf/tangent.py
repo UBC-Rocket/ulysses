@@ -68,11 +68,12 @@ def propagate_error(x: ca.SX, dx: ca.SX, imu: ca.SX, process_noise: ca.SX, dt: c
     phi = w_nom * dt
 
     # Midpoint rotation
-    q_mid = quatmul(q, so3.exp_map(phi / 2))
+    q_half = so3.exp_map(phi / 2)
+    q_mid = quatmul(q, q_half)
     R_mid = quat2rot(q_mid)
 
     # SO(3) Jacobians
-    R_half_inv = quat2rot(so3.exp_map(-phi / 2))
+    R_half_inv = quat2rot(quatconj(q_half))
     R_full_inv = quat2rot(so3.exp_map(-phi))
 
     Jr_half = so3.right_jacobian(phi / 2)
@@ -114,4 +115,5 @@ def error_state_prediction_jacobians() -> ca.Function:
         [F, G],
         ["x", "u", "dt"],
         ["F", "G"],
+        {"cse": True},
     )

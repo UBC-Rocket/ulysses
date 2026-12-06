@@ -11,7 +11,6 @@ from .eskf import measurement_update, prediction_update
 from .measurement.barometer import barometer_update
 from .measurement.gnss import gnss_update
 from .measurement.lidar import lidar_height_initialize, lidar_update
-from .nominal import nominal_state_model
 from .state import IMU, ErrorState, ProcessNoise, State
 
 CODEGEN_OPTIONS = {
@@ -77,8 +76,9 @@ def generate_model(output_dir: Path, filename: str = "eskf_kernels"):
 
     cg = ca.CodeGenerator(filename_with_suffix, CODEGEN_OPTIONS)
     cg.add_include("tgmath.h")
-    cg.add(nominal_state_model())
-    cg.add(prediction_update())
+    prediction = prediction_update()
+    cg.add(prediction.find_function("ulysses_nominal_propagate"))
+    cg.add(prediction)
 
     update_1d = measurement_update(1)
     update_6d = measurement_update(6)
