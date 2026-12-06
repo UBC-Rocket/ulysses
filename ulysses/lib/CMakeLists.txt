@@ -5,6 +5,7 @@ add_library(ulysses_lib STATIC)
 target_link_libraries(ulysses_lib
     PRIVATE
         ulysses_layer_interface
+        m
 )
 
 target_sources(ulysses_lib
@@ -14,6 +15,7 @@ target_sources(ulysses_lib
         checksum/crc16.c
         dynamixel/protocol2/parameters.c
         dynamixel/protocol2/packet.c
+        gyro_filter/gyro_filter.c
         timestamp/timestamp.c
         log/log.c
 )

@@ -77,3 +77,13 @@ add_unity_test(
         ulysses_lib
         ulysses_public_headers
 )
+
+add_unity_test(
+    NAME "gyro_filter"
+    SOURCES
+        gyro_filter/test_gyro_filter.c
+    LIBRARIES
+        ulysses_lib
+        ulysses_public_headers
+)
+target_include_directories(test_gyro_filter PRIVATE ../../../lib/gyro_filter)
