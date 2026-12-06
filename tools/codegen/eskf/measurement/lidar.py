@@ -5,10 +5,7 @@ from ..state import ErrorState, State
 from ..tangent import boxminus, boxplus
 
 
-def predict_lidar(
-    x: ca.SX,
-    r_body_lidar_m: ca.SX,
-) -> ca.SX:
+def _predict_lidar(x: ca.SX, r_body_lidar_m: ca.SX) -> ca.SX:
     assert x.shape == (State.DIM, 1)
     assert r_body_lidar_m.shape == (3, 1)
 
@@ -30,10 +27,10 @@ def lidar_measurement_model() -> ca.Function:
     r_body_lidar = ca.SX.sym("t_body_lidar", 3)
 
     # Predicted measurement
-    z_hat = predict_lidar(x, r_body_lidar)
+    z_hat = _predict_lidar(x, r_body_lidar)
 
     # Error-state measurement Jacobian
-    z_perturbed = predict_lidar(boxplus(x, dx), r_body_lidar)
+    z_perturbed = _predict_lidar(boxplus(x, dx), r_body_lidar)
 
     H = ca.substitute(
         ca.jacobian(z_perturbed, dx),
@@ -50,7 +47,7 @@ def lidar_measurement_model() -> ca.Function:
     )
 
 
-def initialize_height(x: ca.SX, measured_range: ca.SX, offset: ca.SX) -> ca.SX:
+def _initialize_height(x: ca.SX, measured_range: ca.SX, offset: ca.SX) -> ca.SX:
     initialized = ca.SX(x)
     q = x[State.QUAT]
     hg = x[State.GND_HEIGHT]
@@ -70,9 +67,9 @@ def height_initialization_model() -> ca.Function:
     offset = ca.SX.sym("offset", 3)
     noise = ca.SX.sym("range_noise")
 
-    initialized = initialize_height(x, measured_range, offset)
+    initialized = _initialize_height(x, measured_range, offset)
 
-    error = boxminus(initialize_height(boxplus(x, dx), measured_range + noise, offset), initialized)
+    error = boxminus(_initialize_height(boxplus(x, dx), measured_range + noise, offset), initialized)
 
     perturbations = ca.vertcat(dx, noise)
     zeros = ca.SX.zeros(ErrorState.DIM + 1, 1)
