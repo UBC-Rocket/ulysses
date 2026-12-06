@@ -25,6 +25,8 @@ struct io_uart_ops {
     enum uls_status (*receive_async)(const io_uart_dev_t *uart, uint8_t *data, uint16_t length);
     enum uls_status (*receive_continuous)(const io_uart_dev_t *uart, uint8_t *data,
                                           uint16_t length);
+    enum uls_status (*read_continuous)(const io_uart_dev_t *uart, uint8_t *data, uint16_t capacity,
+                                       uint16_t *length);
 };
 
 struct io_uart_dev {

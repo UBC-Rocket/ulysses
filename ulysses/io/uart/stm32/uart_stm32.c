@@ -108,6 +108,7 @@ static const struct io_uart_ops stm32_dma_ops = {
     .transmit_async = io_uart_stm32_transmit_dma,
     .receive_async = io_uart_stm32_receive_dma,
     .receive_continuous = io_uart_stm32_receive_continuous_dma,
+    .read_continuous = io_uart_stm32_read_continuous_dma,
 };
 
 static const struct io_uart_ops stm32_irq_ops = {
@@ -187,6 +188,7 @@ void io_uart_stm32_init(io_uart_dev_t *uart, const struct io_uart_stm32_config *
 
     data->transmit_pending = false;
     data->receive_pending = false;
+    data->rx_buffer = NULL;
     uart->data = data;
 
     // TODO: configure CM

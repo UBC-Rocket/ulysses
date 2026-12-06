@@ -43,6 +43,9 @@ static enum uls_status start_receive_dma(const io_uart_dev_t *uart, uint8_t *dat
         if (hal_status == HAL_OK) {
             __HAL_DMA_DISABLE_IT(config->hw_handle->hdmarx, DMA_IT_HT);
             if (config->receive_mode == IO_UART_CONTINUOUS) {
+                uart_data->rx_buffer = data;
+                uart_data->rx_length = length;
+                uart_data->rx_read = 0;
                 __HAL_UART_ENABLE_IT(config->hw_handle, UART_IT_CM);
             }
         } else {
@@ -98,7 +101,8 @@ void io_uart_stm32_receive_complete_dma(void *user_data)
     const struct io_uart_stm32_config *config = uart->config;
     const struct io_uart_stm32_data *data = uart->data;
 
-    if (!data->receive_pending) {
+    // in continuous mode, TC fires on every buffer wrap and does not end the receive
+    if (!data->receive_pending || config->receive_mode == IO_UART_CONTINUOUS) {
         return;
     }
 
@@ -107,4 +111,34 @@ void io_uart_stm32_receive_complete_dma(void *user_data)
         !io_uart_stm32_dma_abort_pending(config)) {
         io_uart_stm32_finish_receive(uart, ULS_STATUS_OK);
     }
+}
+
+enum uls_status io_uart_stm32_read_continuous_dma(const io_uart_dev_t *uart, uint8_t *data,
+                                                  uint16_t capacity, uint16_t *length)
+{
+    const struct io_uart_stm32_config *config = uart->config;
+    struct io_uart_stm32_data *uart_data = uart->data;
+    ULYSSES_ASSERT(config->receive_mode == IO_UART_CONTINUOUS,
+                   "uart must be in continuous receive mode");
+    ULYSSES_ASSERT(uart_data->rx_buffer != NULL, "continuous receive must be started");
+
+    // receive_pending stays set while circular reception runs and clears when an error stops it
+    if (!uart_data->receive_pending) {
+        *length = 0;
+        return ULS_STATUS_ERROR;
+    }
+
+    // The DMA counts down the remaining transfers, so the write index is length minus the counter
+    const uint16_t write = uart_data->rx_length - __HAL_DMA_GET_COUNTER(config->hw_handle->hdmarx);
+    uint16_t read = uart_data->rx_read;
+    uint16_t copied = 0;
+
+    while (read != write && copied < capacity) {
+        data[copied++] = uart_data->rx_buffer[read];
+        read = (read + 1U == uart_data->rx_length) ? 0U : (uint16_t)(read + 1U);
+    }
+
+    uart_data->rx_read = read;
+    *length = copied;
+    return ULS_STATUS_OK;
 }
