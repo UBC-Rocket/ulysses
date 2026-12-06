@@ -87,7 +87,7 @@ static void frame_build_dma_tx_buffer(uint32_t *buffer, uint16_t frame)
 static bool wire_frame_decode_from_signal(uint32_t *frame, const uint32_t *edge_times,
                                           uint32_t edge_count)
 {
-    if (edge_count == 0 || edge_count > RX_FRAME_SIZE) {
+    if (edge_count < 2 || edge_count > RX_FRAME_SIZE) {
         return false;
     }
 
