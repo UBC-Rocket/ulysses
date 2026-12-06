@@ -2,13 +2,14 @@
 #define ULYSSES_SVC_DEV_LIDAR
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "ulysses/status.h"
 
 /** @brief One distance measurement */
 struct dev_lidar_sample {
-    float distance_m; ///< Distance to the nearest target in metres, only meaningful if is_valid
-    bool is_valid;    ///< Whether a new measurement found a target
+    uint32_t distance_mm; ///< Distance to the nearest target in mm, only meaningful if is_valid
+    bool is_valid;        ///< Whether a new measurement found a target
 };
 
 /** @brief Lidar, initialized by a sensor-specific init function */

@@ -103,7 +103,7 @@ static enum uls_status vl53l4cx_read(const dev_lidar_t *lidar, struct dev_lidar_
 {
     struct dev_lidar_vl53l4cx_data *data = lidar->data;
 
-    sample->distance_m = 0.0f;
+    sample->distance_mm = 0;
     sample->is_valid = false;
 
     VL53L4CX_Result_t result;
@@ -125,9 +125,8 @@ static enum uls_status vl53l4cx_read(const dev_lidar_t *lidar, struct dev_lidar_
             continue;
         }
 
-        float distance_m = (float)zone->Distance[i] / 1000.0f;
-        if (!sample->is_valid || distance_m < sample->distance_m) {
-            sample->distance_m = distance_m;
+        if (!sample->is_valid || zone->Distance[i] < sample->distance_mm) {
+            sample->distance_mm = zone->Distance[i];
             sample->is_valid = true;
         }
     }
