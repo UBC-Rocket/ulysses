@@ -7,6 +7,7 @@
 #include "ulysses/lib/ulog.h"
 
 #include "px4_log/px4_log.h"
+#include "px4_log_version.h"
 
 #ifndef PX4_LOG_SW_VERSION
 #define PX4_LOG_SW_VERSION "unknown"
@@ -227,7 +228,7 @@ static const struct topic TOPICS[TOPIC_COUNT] = {
             ULOG_FIELD(ULOG_TYPE_FLOAT, vy)
             ULOG_FIELD(ULOG_TYPE_FLOAT, vz)
             ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", acceleration)
-            ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", jerk)
+            ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", thrust)
             ULOG_FIELD(ULOG_TYPE_FLOAT, yaw)
             ULOG_FIELD(ULOG_TYPE_FLOAT, yawspeed),
     },
@@ -476,6 +477,7 @@ enum uls_status px4_log_topics_write_preamble(const struct ulog_writer *writer,
 static inline void assert_topic_args(const px4_log_t *log, const void *sample)
 {
     ULYSSES_ASSERT(log != NULL, "px4_log instance must not be NULL");
+    ULYSSES_ASSERT(log->storage.ops != NULL, "px4_log must be initialized");
     ULYSSES_ASSERT(sample != NULL, "px4_log sample must not be NULL");
 }
 
@@ -787,7 +789,7 @@ enum uls_status px4_log_vehicle_local_position_setpoint(
     pack_f32(&p, sample->vy);
     pack_f32(&p, sample->vz);
     pack_f32_array(&p, sample->acceleration, 3);
-    pack_f32_array(&p, sample->jerk, 3);
+    pack_f32_array(&p, sample->thrust, 3);
     pack_f32(&p, sample->yaw);
     pack_f32(&p, sample->yawspeed);
 

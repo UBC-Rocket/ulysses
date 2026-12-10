@@ -1,24 +1,27 @@
-find_package(Git QUIET)
-set(PX4_LOG_SW_VERSION "unknown")
-if(Git_FOUND)
-    execute_process(
-        COMMAND ${GIT_EXECUTABLE} rev-parse HEAD
-        WORKING_DIRECTORY "${ULYSSES_REPO_ROOT}"
-        OUTPUT_VARIABLE PX4_LOG_GIT_HASH
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-        RESULT_VARIABLE PX4_LOG_GIT_RESULT
-        ERROR_QUIET
-    )
-    if(PX4_LOG_GIT_RESULT EQUAL 0 AND NOT PX4_LOG_GIT_HASH STREQUAL "")
-        set(PX4_LOG_SW_VERSION "${PX4_LOG_GIT_HASH}")
-    endif()
-endif()
+set(PX4_LOG_VERSION_HEADER "${CMAKE_CURRENT_BINARY_DIR}/px4_log_version.h")
+
+execute_process(
+    COMMAND ${CMAKE_COMMAND}
+        -DREPO_ROOT=${ULYSSES_REPO_ROOT}
+        -DOUTPUT_FILE=${PX4_LOG_VERSION_HEADER}
+        -P ${CMAKE_CURRENT_LIST_DIR}/gen_version.cmake
+)
+
+add_custom_target(px4_log_version ALL
+    COMMAND ${CMAKE_COMMAND}
+        -DREPO_ROOT=${ULYSSES_REPO_ROOT}
+        -DOUTPUT_FILE=${PX4_LOG_VERSION_HEADER}
+        -P ${CMAKE_CURRENT_LIST_DIR}/gen_version.cmake
+    COMMENT "Updating px4_log software version header"
+)
 
 if(ULYSSES_BUILD_NATIVE)
     add_library(ulysses_px4_log_core STATIC
         px4_log.c
         px4_log_topics.c
     )
+
+    add_dependencies(ulysses_px4_log_core px4_log_version)
 
     target_link_libraries(ulysses_px4_log_core
         PRIVATE
@@ -30,11 +33,8 @@ if(ULYSSES_BUILD_NATIVE)
     target_include_directories(ulysses_px4_log_core
         PUBLIC
             "${CMAKE_CURRENT_LIST_DIR}/.."
-    )
-
-    target_compile_definitions(ulysses_px4_log_core
         PRIVATE
-            PX4_LOG_SW_VERSION="${PX4_LOG_SW_VERSION}"
+            "${CMAKE_CURRENT_BINARY_DIR}"
     )
 elseif(ULYSSES_BUILD_CONTEXT STREQUAL "CM4")
     target_sources(ulysses_svc
@@ -44,9 +44,11 @@ elseif(ULYSSES_BUILD_CONTEXT STREQUAL "CM4")
             px4_log_fatfs.c
     )
 
-    target_compile_definitions(ulysses_svc
+    add_dependencies(ulysses_svc px4_log_version)
+
+    target_include_directories(ulysses_svc
         PRIVATE
-            PX4_LOG_SW_VERSION="${PX4_LOG_SW_VERSION}"
+            "${CMAKE_CURRENT_BINARY_DIR}"
     )
 
     # ST's FatFs and SD BSP headers, only in the CM4's CubeMX project

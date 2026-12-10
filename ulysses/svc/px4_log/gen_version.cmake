@@ -1,0 +1,26 @@
+find_package(Git QUIET)
+set(PX4_LOG_SW_VERSION "unknown")
+if(Git_FOUND)
+    execute_process(
+        COMMAND ${GIT_EXECUTABLE} rev-parse HEAD
+        WORKING_DIRECTORY "${REPO_ROOT}"
+        OUTPUT_VARIABLE GIT_HASH
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        RESULT_VARIABLE GIT_RESULT
+        ERROR_QUIET
+    )
+    if(GIT_RESULT EQUAL 0 AND NOT GIT_HASH STREQUAL "")
+        set(PX4_LOG_SW_VERSION "${GIT_HASH}")
+    endif()
+endif()
+
+set(NEW_CONTENT "#ifndef ULYSSES_SVC_PX4_LOG_VERSION_H\n#define ULYSSES_SVC_PX4_LOG_VERSION_H\n#define PX4_LOG_SW_VERSION \"${PX4_LOG_SW_VERSION}\"\n#endif // ULYSSES_SVC_PX4_LOG_VERSION_H\n")
+
+set(OLD_CONTENT "")
+if(EXISTS "${OUTPUT_FILE}")
+    file(READ "${OUTPUT_FILE}" OLD_CONTENT)
+endif()
+
+if(NOT OLD_CONTENT STREQUAL NEW_CONTENT)
+    file(WRITE "${OUTPUT_FILE}" "${NEW_CONTENT}")
+endif()

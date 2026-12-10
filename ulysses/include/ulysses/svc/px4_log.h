@@ -22,14 +22,14 @@ typedef struct px4_log px4_log_t;
 /** @} */
 
 enum px4_log_event_level {
-    PX4_LOG_EVENT_EMERG,   ///< System unusable
-    PX4_LOG_EVENT_ALERT,   ///< Immediate action needed
-    PX4_LOG_EVENT_CRIT,    ///< Critical condition
-    PX4_LOG_EVENT_ERR,     ///< Error condition
-    PX4_LOG_EVENT_WARNING, ///< Warning condition
-    PX4_LOG_EVENT_NOTICE,  ///< Significant normal condition
-    PX4_LOG_EVENT_INFO,    ///< Informational message
-    PX4_LOG_EVENT_DEBUG,   ///< Debug message
+    PX4_LOG_EVENT_EMERG = '0',   ///< System unusable
+    PX4_LOG_EVENT_ALERT = '1',   ///< Immediate action needed
+    PX4_LOG_EVENT_CRIT = '2',    ///< Critical condition
+    PX4_LOG_EVENT_ERR = '3',     ///< Error condition
+    PX4_LOG_EVENT_WARNING = '4', ///< Warning condition
+    PX4_LOG_EVENT_NOTICE = '5',  ///< Significant normal condition
+    PX4_LOG_EVENT_INFO = '6',    ///< Informational message
+    PX4_LOG_EVENT_DEBUG = '7',   ///< Debug message
 };
 
 enum px4_log_arming_state {
@@ -232,7 +232,7 @@ struct px4_log_vehicle_local_position_setpoint {
     float vy;              ///< Desired east velocity [m/s]
     float vz;              ///< Desired down velocity [m/s]
     float acceleration[3]; ///< Desired NED acceleration [m/s^2]
-    float jerk[3];         ///< Desired NED jerk [m/s^3]
+    float thrust[3];       ///< Normalized NED thrust setpoint [-1, 1]
     float yaw;             ///< Desired yaw [rad]
     float yawspeed;        ///< Desired yaw rate [rad/s]
 };
@@ -413,6 +413,7 @@ enum uls_status px4_log_event(px4_log_t *log, uint64_t timestamp_us,
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -462,6 +463,7 @@ enum uls_status px4_log_sensor_gyro(px4_log_t *log, uint8_t instance, uint64_t t
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -477,6 +479,7 @@ enum uls_status px4_log_vehicle_air_data(px4_log_t *log, uint64_t timestamp_us,
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -492,6 +495,7 @@ enum uls_status px4_log_vehicle_magnetometer(px4_log_t *log, uint64_t timestamp_
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -507,6 +511,7 @@ enum uls_status px4_log_distance_sensor(px4_log_t *log, uint64_t timestamp_us,
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -522,6 +527,7 @@ enum uls_status px4_log_sensor_gps(px4_log_t *log, uint64_t timestamp_us,
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -537,6 +543,7 @@ enum uls_status px4_log_vehicle_attitude(px4_log_t *log, uint64_t timestamp_us,
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -553,6 +560,7 @@ px4_log_vehicle_attitude_setpoint(px4_log_t *log, uint64_t timestamp_us,
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -569,6 +577,7 @@ px4_log_vehicle_angular_velocity(px4_log_t *log, uint64_t timestamp_us,
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -584,6 +593,7 @@ enum uls_status px4_log_vehicle_rates_setpoint(px4_log_t *log, uint64_t timestam
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -599,6 +609,7 @@ enum uls_status px4_log_vehicle_acceleration(px4_log_t *log, uint64_t timestamp_
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -615,6 +626,7 @@ px4_log_vehicle_thrust_setpoint(px4_log_t *log, uint64_t timestamp_us,
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -631,6 +643,7 @@ px4_log_vehicle_torque_setpoint(px4_log_t *log, uint64_t timestamp_us,
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -646,6 +659,7 @@ enum uls_status px4_log_vehicle_local_position(px4_log_t *log, uint64_t timestam
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -662,6 +676,7 @@ enum uls_status px4_log_vehicle_local_position_setpoint(
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -677,6 +692,7 @@ enum uls_status px4_log_trajectory_setpoint(px4_log_t *log, uint64_t timestamp_u
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -693,6 +709,7 @@ px4_log_vehicle_global_position(px4_log_t *log, uint64_t timestamp_us,
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -708,6 +725,7 @@ enum uls_status px4_log_estimator_sensor_bias(px4_log_t *log, uint64_t timestamp
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -723,6 +741,7 @@ enum uls_status px4_log_actuator_outputs(px4_log_t *log, uint64_t timestamp_us,
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -738,6 +757,7 @@ enum uls_status px4_log_actuator_motors(px4_log_t *log, uint64_t timestamp_us,
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -769,6 +789,7 @@ enum uls_status px4_log_esc_status(px4_log_t *log, uint64_t timestamp_us,
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
@@ -784,6 +805,7 @@ enum uls_status px4_log_battery_status(px4_log_t *log, uint64_t timestamp_us,
  *
  * @retval ULS_STATUS_OK Sample was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
+ * @retval ULS_STATUS_NO_SPACE Maximum active subscriptions exceeded
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */

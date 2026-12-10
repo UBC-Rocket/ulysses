@@ -385,17 +385,15 @@ void test_buffer_flushing_and_sector_sync(void)
                           px4_log_actuator_outputs(&log, 2000000 + i * 100, &sample));
     }
 
+    // Ensure there are buffered bytes with a non-512 remainder before mid-session sync.
     uint32_t sample_count = 90;
-    uint32_t sync_overhead = log.bytes_since_sync_marker > 0 ? 11 : 0;
-    while (log.buf_used + sync_overhead < PX4_LOG_SECTOR_SIZE ||
-           ((log.buf_used + sync_overhead) % PX4_LOG_SECTOR_SIZE) == 0 ||
-           log.buf_used + sync_overhead >= PX4_LOG_BUFFER_SIZE) {
+    while (log.buf_used < PX4_LOG_SECTOR_SIZE || (log.buf_used % PX4_LOG_SECTOR_SIZE) == 0 ||
+           log.bytes_since_sync_marker == 0) {
         TEST_ASSERT_EQUAL(ULS_STATUS_OK,
                           px4_log_actuator_outputs(&log, 2000000 + sample_count * 100, &sample));
         sample_count++;
-        sync_overhead = log.bytes_since_sync_marker > 0 ? 11 : 0;
     }
-    uint32_t expected_remainder = (log.buf_used + sync_overhead) % PX4_LOG_SECTOR_SIZE;
+    uint32_t expected_remainder = (log.buf_used % PX4_LOG_SECTOR_SIZE) + 11;
 
     uint32_t writes_before_sync = storage.write_count;
     TEST_ASSERT_TRUE(writes_before_sync >= 2);

@@ -11,8 +11,6 @@
 #define PX4_LOG_BUFFER_SIZE (4096)
 #define PX4_LOG_SECTOR_SIZE (512)
 #define PX4_LOG_DEFAULT_SYNC_INTERVAL_MS (1000)
-#define PX4_LOG_FILENAME_LENGTH (12)
-#define PX4_LOG_FILENAME_CAPACITY (13)
 #define PX4_LOG_MAX_SUBSCRIPTIONS (64)
 
 /** @brief Storage backend operations for px4_log */
@@ -75,11 +73,5 @@ enum uls_status px4_log_core_write_data(px4_log_t *log, uint8_t topic, uint8_t m
 /** @brief Writes the ULog header, info records, and all topic format definitions */
 enum uls_status px4_log_topics_write_preamble(const struct ulog_writer *writer,
                                               uint64_t timestamp_us, const char *hw_version);
-
-/** @brief Formats an 8.3 log filename ("LOG00000.ULG" .. "LOG99999.ULG") */
-bool px4_log_format_filename(uint32_t index, char *buf, uint32_t capacity);
-
-/** @brief Parses an 8.3 log filename (case-insensitive) into its 0..99999 index */
-bool px4_log_parse_filename(const char *name, uint32_t *index);
 
 #endif // ULYSSES_SVC_PX4_LOG_PX4_LOG_H
