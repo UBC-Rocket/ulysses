@@ -18,42 +18,42 @@ static_assert(sizeof(float) == 4, "floats must be 4 bytes wide");
 static_assert(sizeof(double) == 8, "doubles must be 8 bytes wide");
 
 enum px4_log_topic {
-    TOPIC_SENSOR_COMBINED = 0,
-    TOPIC_SENSOR_ACCEL = 1,
-    TOPIC_SENSOR_GYRO = 2,
-    TOPIC_VEHICLE_AIR_DATA = 3,
-    TOPIC_VEHICLE_MAGNETOMETER = 4,
-    TOPIC_DISTANCE_SENSOR = 5,
-    TOPIC_SENSOR_GPS = 6,
-    TOPIC_VEHICLE_ATTITUDE = 7,
-    TOPIC_VEHICLE_ATTITUDE_SETPOINT = 8,
-    TOPIC_VEHICLE_ANGULAR_VELOCITY = 9,
-    TOPIC_VEHICLE_RATES_SETPOINT = 10,
-    TOPIC_VEHICLE_ACCELERATION = 11,
-    TOPIC_VEHICLE_THRUST_SETPOINT = 12,
-    TOPIC_VEHICLE_TORQUE_SETPOINT = 13,
-    TOPIC_VEHICLE_LOCAL_POSITION = 14,
-    TOPIC_VEHICLE_LOCAL_POSITION_SETPOINT = 15,
-    TOPIC_TRAJECTORY_SETPOINT = 16,
-    TOPIC_VEHICLE_GLOBAL_POSITION = 17,
-    TOPIC_ESTIMATOR_SENSOR_BIAS = 18,
-    TOPIC_ACTUATOR_OUTPUTS = 19,
-    TOPIC_ACTUATOR_MOTORS = 20,
-    TOPIC_ACTUATOR_SERVOS = 21,
-    TOPIC_ESC_REPORT = 22,
-    TOPIC_ESC_STATUS = 23,
-    TOPIC_BATTERY_STATUS = 24,
-    TOPIC_VEHICLE_STATUS = 25,
-    TOPIC_COUNT = 26,
+    TOPIC_SENSOR_COMBINED,
+    TOPIC_SENSOR_ACCEL,
+    TOPIC_SENSOR_GYRO,
+    TOPIC_VEHICLE_AIR_DATA,
+    TOPIC_VEHICLE_MAGNETOMETER,
+    TOPIC_DISTANCE_SENSOR,
+    TOPIC_SENSOR_GPS,
+    TOPIC_VEHICLE_ATTITUDE,
+    TOPIC_VEHICLE_ATTITUDE_SETPOINT,
+    TOPIC_VEHICLE_ANGULAR_VELOCITY,
+    TOPIC_VEHICLE_RATES_SETPOINT,
+    TOPIC_VEHICLE_ACCELERATION,
+    TOPIC_VEHICLE_THRUST_SETPOINT,
+    TOPIC_VEHICLE_TORQUE_SETPOINT,
+    TOPIC_VEHICLE_LOCAL_POSITION,
+    TOPIC_VEHICLE_LOCAL_POSITION_SETPOINT,
+    TOPIC_TRAJECTORY_SETPOINT,
+    TOPIC_VEHICLE_GLOBAL_POSITION,
+    TOPIC_ESTIMATOR_SENSOR_BIAS,
+    TOPIC_ACTUATOR_OUTPUTS,
+    TOPIC_ACTUATOR_MOTORS,
+    TOPIC_ACTUATOR_SERVOS,
+    TOPIC_ESC_REPORT,
+    TOPIC_ESC_STATUS,
+    TOPIC_BATTERY_STATUS,
+    TOPIC_VEHICLE_STATUS,
+    TOPIC_COUNT,
 };
 
-struct topic_def {
+struct topic {
     const char *name;
     const char *format;
 };
 
 // clang-format off
-static const struct topic_def topic_defs[TOPIC_COUNT] = {
+static const struct topic TOPICS[TOPIC_COUNT] = {
     [TOPIC_SENSOR_COMBINED] = {
         .name = "sensor_combined",
         .format = ULOG_FORMAT_NAME(sensor_combined)
@@ -464,7 +464,7 @@ enum uls_status px4_log_topics_write_preamble(const struct ulog_writer *writer,
     }
 
     for (uint32_t i = 0; i < TOPIC_COUNT; i++) {
-        status = ulog_write_format(writer, topic_defs[i].format);
+        status = ulog_write_format(writer, TOPICS[i].format);
         if (status != ULS_STATUS_OK) {
             return status;
         }
@@ -482,7 +482,7 @@ static inline void assert_topic_args(const px4_log_t *log, const void *sample)
 static inline enum uls_status write_topic(px4_log_t *log, enum px4_log_topic topic,
                                           uint8_t multi_id, const uint8_t *payload, uint32_t length)
 {
-    return px4_log_core_write_data(log, topic, multi_id, topic_defs[topic].name, payload, length);
+    return px4_log_core_write_data(log, topic, multi_id, TOPICS[topic].name, payload, length);
 }
 
 enum uls_status px4_log_sensor_combined(px4_log_t *log, uint64_t timestamp_us,

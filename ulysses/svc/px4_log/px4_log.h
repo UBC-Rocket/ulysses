@@ -59,6 +59,7 @@ struct px4_log {
     bool dirty;
     uint16_t sub_count;
     struct px4_log_subscription subs[PX4_LOG_MAX_SUBSCRIPTIONS];
+    uint32_t bytes_since_sync_marker;
     uint32_t buf_used;
     uint8_t buf[PX4_LOG_BUFFER_SIZE] ULYSSES_ALIGNED(4);
 };

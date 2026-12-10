@@ -21,7 +21,6 @@ typedef struct px4_log px4_log_t;
 #define PX4_LOG_ESC_STATUS_MAX (12)
 /** @} */
 
-/** @brief Diagnostic event severity */
 enum px4_log_event_level {
     PX4_LOG_EVENT_EMERG,   ///< System unusable
     PX4_LOG_EVENT_ALERT,   ///< Immediate action needed
@@ -33,7 +32,6 @@ enum px4_log_event_level {
     PX4_LOG_EVENT_DEBUG,   ///< Debug message
 };
 
-/** @brief PX4 vehicle_status arming_state values */
 enum px4_log_arming_state {
     PX4_LOG_ARMING_STATE_DISARMED = 1, ///< Vehicle disarmed
     PX4_LOG_ARMING_STATE_ARMED = 2,    ///< Vehicle armed
@@ -64,7 +62,6 @@ enum px4_log_arming_state {
 //     PX4_LOG_VEHICLE_TYPE_AIRSHIP = 4,
 // };
 
-/** @brief PX4 sensor_gps fix_type values */
 enum px4_log_gps_fix_type {
     PX4_LOG_GPS_FIX_NONE = 1,                   ///< No fix
     PX4_LOG_GPS_FIX_2D = 2,                     ///< 2D fix
@@ -75,7 +72,6 @@ enum px4_log_gps_fix_type {
     PX4_LOG_GPS_FIX_EXTRAPOLATED = 8,           ///< Extrapolated fix
 };
 
-/** @brief PX4 distance_sensor type values */
 enum px4_log_distance_sensor_type {
     PX4_LOG_DISTANCE_SENSOR_LASER = 0,      ///< Laser rangefinder / LiDAR
     PX4_LOG_DISTANCE_SENSOR_ULTRASOUND = 1, ///< Ultrasonic sensor
@@ -83,7 +79,6 @@ enum px4_log_distance_sensor_type {
     PX4_LOG_DISTANCE_SENSOR_RADAR = 3,      ///< Radar sensor
 };
 
-/** @brief PX4 battery_status warning values */
 enum px4_log_battery_warning {
     PX4_LOG_BATTERY_WARNING_NONE = 0,      ///< No warning
     PX4_LOG_BATTERY_WARNING_LOW = 1,       ///< Low battery
@@ -94,13 +89,11 @@ enum px4_log_battery_warning {
     PX4_LOG_BATTERY_WARNING_CHARGING = 7,  ///< Battery charging
 };
 
-/** @brief Diagnostic text event */
 struct px4_log_event {
     enum px4_log_event_level level; ///< Event severity
     const char *message;            ///< NUL-terminated message text
 };
 
-/** @brief PX4 sensor_combined sample */
 struct px4_log_sensor_combined {
     float gyro_rad[3]; ///< Body angular rate [rad/s]
     // uint32_t gyro_integral_dt;                 // PX4-specific
@@ -111,7 +104,6 @@ struct px4_log_sensor_combined {
     uint8_t gyro_clipping;          ///< Gyro axis clipping bitmask
 };
 
-/** @brief PX4 sensor_accel sample */
 struct px4_log_sensor_accel {
     uint64_t timestamp_sample; ///< Raw sample capture timestamp [us]
     float x;                   ///< X-axis acceleration [m/s^2]
@@ -121,7 +113,6 @@ struct px4_log_sensor_accel {
     uint8_t clip_counter[3];   ///< Per-axis clipping event counters
 };
 
-/** @brief PX4 sensor_gyro sample */
 struct px4_log_sensor_gyro {
     uint64_t timestamp_sample; ///< Raw sample capture timestamp [us]
     float x;                   ///< X-axis angular velocity [rad/s]
@@ -131,7 +122,6 @@ struct px4_log_sensor_gyro {
     uint8_t clip_counter[3];   ///< Per-axis clipping event counters
 };
 
-/** @brief PX4 vehicle_air_data sample */
 struct px4_log_vehicle_air_data {
     uint64_t timestamp_sample; ///< Raw sample capture timestamp [us]
     float baro_alt_meter;      ///< Pressure altitude above MSL [m]
@@ -140,13 +130,11 @@ struct px4_log_vehicle_air_data {
     float rho;                 ///< Air density [kg/m^3]
 };
 
-/** @brief PX4 vehicle_magnetometer sample */
 struct px4_log_vehicle_magnetometer {
     uint64_t timestamp_sample; ///< Raw sample capture timestamp [us]
     float magnetometer_ga[3];  ///< Body magnetic field [Gauss]
 };
 
-/** @brief PX4 distance_sensor sample */
 struct px4_log_distance_sensor {
     float min_distance;     ///< Minimum measurable distance [m]
     float max_distance;     ///< Maximum measurable distance [m]
@@ -160,7 +148,6 @@ struct px4_log_distance_sensor {
     // uint8_t orientation; // PX4-specific
 };
 
-/** @brief PX4 sensor_gps sample */
 struct px4_log_sensor_gps {
     double latitude_deg;         ///< Latitude [deg]
     double longitude_deg;        ///< Longitude [deg]
@@ -174,7 +161,6 @@ struct px4_log_sensor_gps {
     uint8_t satellites_used;     ///< Number of satellites used
 };
 
-/** @brief PX4 vehicle_attitude sample */
 struct px4_log_vehicle_attitude {
     uint64_t timestamp_sample; ///< Estimator sample timestamp [us]
     float q[4];                ///< Body-to-NED attitude quaternion [w, x, y, z]
@@ -182,20 +168,17 @@ struct px4_log_vehicle_attitude {
     // uint8_t quat_reset_counter; // PX4-specific
 };
 
-/** @brief PX4 vehicle_attitude_setpoint sample */
 struct px4_log_vehicle_attitude_setpoint {
     // float yaw_sp_move_rate; // PX4-specific
     float q_d[4];         ///< Desired attitude quaternion [w, x, y, z]
     float thrust_body[3]; ///< Normalized body thrust setpoint [-1, 1]
 };
 
-/** @brief PX4 vehicle_angular_velocity sample */
 struct px4_log_vehicle_angular_velocity {
     uint64_t timestamp_sample; ///< Raw sample capture timestamp [us]
     float xyz[3];              ///< Filtered body angular velocity [rad/s]
 };
 
-/** @brief PX4 vehicle_rates_setpoint sample */
 struct px4_log_vehicle_rates_setpoint {
     float roll;           ///< Desired roll rate [rad/s]
     float pitch;          ///< Desired pitch rate [rad/s]
@@ -203,25 +186,21 @@ struct px4_log_vehicle_rates_setpoint {
     float thrust_body[3]; ///< Normalized body thrust setpoint [-1, 1]
 };
 
-/** @brief PX4 vehicle_acceleration sample */
 struct px4_log_vehicle_acceleration {
     uint64_t timestamp_sample; ///< Raw sample capture timestamp [us]
     float xyz[3];              ///< Filtered body acceleration [m/s^2]
 };
 
-/** @brief PX4 vehicle_thrust_setpoint sample */
 struct px4_log_vehicle_thrust_setpoint {
     uint64_t timestamp_sample; ///< Controller sample timestamp [us]
     float xyz[3];              ///< Normalized thrust setpoint [-1, 1]
 };
 
-/** @brief PX4 vehicle_torque_setpoint sample */
 struct px4_log_vehicle_torque_setpoint {
     uint64_t timestamp_sample; ///< Controller sample timestamp [us]
     float xyz[3];              ///< Normalized torque setpoint [-1, 1]
 };
 
-/** @brief PX4 vehicle_local_position sample */
 struct px4_log_vehicle_local_position {
     uint64_t timestamp_sample; ///< Estimator sample timestamp [us]
     bool xy_global;            ///< True if horizontal position has a global reference
@@ -245,7 +224,6 @@ struct px4_log_vehicle_local_position {
     bool dead_reckoning;       ///< True if estimating via dead reckoning
 };
 
-/** @brief PX4 vehicle_local_position_setpoint sample */
 struct px4_log_vehicle_local_position_setpoint {
     float x;               ///< Desired north position [m]
     float y;               ///< Desired east position [m]
@@ -259,7 +237,6 @@ struct px4_log_vehicle_local_position_setpoint {
     float yawspeed;        ///< Desired yaw rate [rad/s]
 };
 
-/** @brief PX4 trajectory_setpoint sample */
 struct px4_log_trajectory_setpoint {
     float position[3];     ///< Desired NED position [m]
     float velocity[3];     ///< Desired NED velocity [m/s]
@@ -269,7 +246,6 @@ struct px4_log_trajectory_setpoint {
     float yawspeed;        ///< Desired yaw rate [rad/s]
 };
 
-/** @brief PX4 vehicle_global_position sample */
 struct px4_log_vehicle_global_position {
     uint64_t timestamp_sample; ///< Estimator sample timestamp [us]
     double lat;                ///< Latitude [deg]
@@ -285,7 +261,6 @@ struct px4_log_vehicle_global_position {
     bool dead_reckoning;       ///< True if estimating via dead reckoning
 };
 
-/** @brief PX4 estimator_sensor_bias sample */
 struct px4_log_estimator_sensor_bias {
     uint64_t timestamp_sample; ///< Estimator sample timestamp [us]
     float gyro_bias[3];        ///< Estimated gyro bias [rad/s]
@@ -296,26 +271,22 @@ struct px4_log_estimator_sensor_bias {
     bool mag_bias_valid;       ///< True if mag_bias is valid
 };
 
-/** @brief PX4 actuator_outputs sample */
 struct px4_log_actuator_outputs {
     uint32_t noutputs;                            ///< Number of valid outputs
     float output[PX4_LOG_ACTUATOR_OUTPUTS_COUNT]; ///< Actuator output values
 };
 
-/** @brief PX4 actuator_motors sample */
 struct px4_log_actuator_motors {
     uint64_t timestamp_sample; ///< Control sample timestamp [us]
     // uint16_t reversible_flags; // PX4-specific
     float control[PX4_LOG_ACTUATOR_MOTORS_COUNT]; ///< Normalized motor commands
 };
 
-/** @brief PX4 actuator_servos sample */
 struct px4_log_actuator_servos {
     uint64_t timestamp_sample;                    ///< Control sample timestamp [us]
     float control[PX4_LOG_ACTUATOR_SERVOS_COUNT]; ///< Normalized servo commands
 };
 
-/** @brief PX4 esc_report entry nested inside px4_log_esc_status */
 struct px4_log_esc_report {
     uint64_t timestamp;        ///< Report timestamp [us]
     uint32_t esc_errorcount;   ///< Cumulative ESC error count
@@ -330,7 +301,6 @@ struct px4_log_esc_report {
     int8_t esc_power;  ///< Applied power output [0..100%]
 };
 
-/** @brief PX4 esc_status sample */
 struct px4_log_esc_status {
     // uint16_t counter;           // PX4-specific
     uint8_t esc_count; ///< Number of connected ESCs
@@ -340,7 +310,6 @@ struct px4_log_esc_status {
     struct px4_log_esc_report esc[PX4_LOG_ESC_STATUS_MAX]; ///< Per-ESC telemetry reports
 };
 
-/** @brief PX4 battery_status sample */
 struct px4_log_battery_status {
     bool connected;          ///< True if battery is connected
     float voltage_v;         ///< Pack voltage [V]
@@ -355,7 +324,6 @@ struct px4_log_battery_status {
     uint8_t warning;         ///< Warning level (enum px4_log_battery_warning)
 };
 
-/** @brief PX4 vehicle_status sample */
 struct px4_log_vehicle_status {
     uint64_t armed_time;   ///< Timestamp when armed [us]
     uint64_t takeoff_time; ///< Timestamp when takeoff detected [us]

@@ -8,6 +8,7 @@
 #include "px4_log/px4_log.h"
 
 #define PX4_LOG_MAX_FILE_INDEX (99999)
+#define PX4_LOG_SYNC_RECORD_SIZE (11)
 
 static char to_upper_ascii(char ch)
 {
@@ -31,18 +32,19 @@ static enum uls_status check_logging_state(const px4_log_t *log)
 static enum uls_status buf_write_cb(const uint8_t *data, uint32_t length, void *user_data)
 {
     px4_log_t *log = user_data;
+    log->bytes_since_sync_marker += length;
 
     while (length > 0) {
-        uint32_t space = PX4_LOG_BUFFER_SIZE - log->buf_used;
+        uint32_t space = sizeof(log->buf) - log->buf_used;
         uint32_t chunk = length < space ? length : space;
         memcpy(log->buf + log->buf_used, data, chunk);
         log->buf_used += chunk;
         data += chunk;
         length -= chunk;
 
-        if (log->buf_used == PX4_LOG_BUFFER_SIZE) {
+        if (log->buf_used == sizeof(log->buf)) {
             enum uls_status status =
-                log->storage.ops->write(log->storage.ctx, log->buf, PX4_LOG_BUFFER_SIZE);
+                log->storage.ops->write(log->storage.ctx, log->buf, sizeof(log->buf));
             log->buf_used = 0;
             if (status != ULS_STATUS_OK) {
                 log->state = PX4_LOG_STATE_FAULT;
@@ -56,12 +58,33 @@ static enum uls_status buf_write_cb(const uint8_t *data, uint32_t length, void *
     return ULS_STATUS_OK;
 }
 
+static enum uls_status emit_sync_marker(px4_log_t *log)
+{
+    struct ulog_writer writer = {
+        .write = buf_write_cb,
+        .user_data = log,
+    };
+
+    enum uls_status status = ulog_write_sync(&writer);
+    if (status != ULS_STATUS_OK) {
+        return status;
+    }
+
+    log->bytes_since_sync_marker = 0;
+    return ULS_STATUS_OK;
+}
+
 static enum uls_status maybe_periodic_sync(px4_log_t *log)
 {
     uint64_t now_us = timestamp_now_us();
     if (now_us >= log->last_sync_us && (now_us - log->last_sync_us) >= log->sync_interval_us) {
         return px4_log_sync(log);
     }
+
+    if (log->bytes_since_sync_marker >= sizeof(log->buf) - PX4_LOG_SYNC_RECORD_SIZE) {
+        return emit_sync_marker(log);
+    }
+
     return ULS_STATUS_OK;
 }
 
@@ -120,6 +143,7 @@ void px4_log_core_init(px4_log_t *log, const struct px4_log_config *config)
     log->state = PX4_LOG_STATE_IDLE;
     log->dirty = false;
     log->sub_count = 0;
+    log->bytes_since_sync_marker = 0;
     log->buf_used = 0;
 }
 
@@ -140,6 +164,7 @@ enum uls_status px4_log_start(px4_log_t *log)
     log->buf_used = 0;
     log->dirty = false;
     log->sub_count = 0;
+    log->bytes_since_sync_marker = 0;
 
     uint64_t start_us = timestamp_now_us();
     struct ulog_writer writer = {
@@ -153,10 +178,12 @@ enum uls_status px4_log_start(px4_log_t *log)
         (void)log->storage.ops->close(log->storage.ctx);
         log->buf_used = 0;
         log->dirty = false;
+        log->bytes_since_sync_marker = 0;
         log->state = PX4_LOG_STATE_IDLE;
         return status;
     }
 
+    log->bytes_since_sync_marker = 0;
     log->last_sync_us = start_us;
     log->state = PX4_LOG_STATE_LOGGING;
     return ULS_STATUS_OK;
@@ -169,6 +196,13 @@ enum uls_status px4_log_sync(px4_log_t *log)
     enum uls_status state_status = check_logging_state(log);
     if (state_status != ULS_STATUS_OK) {
         return state_status;
+    }
+
+    if (log->bytes_since_sync_marker > 0) {
+        enum uls_status status = emit_sync_marker(log);
+        if (status != ULS_STATUS_OK) {
+            return status;
+        }
     }
 
     uint32_t aligned_len = log->buf_used - (log->buf_used % PX4_LOG_SECTOR_SIZE);
@@ -241,6 +275,7 @@ enum uls_status px4_log_stop(px4_log_t *log)
     log->buf_used = 0;
     log->dirty = false;
     log->sub_count = 0;
+    log->bytes_since_sync_marker = 0;
     log->last_sync_us = 0;
     log->state = PX4_LOG_STATE_IDLE;
     return first_err;
