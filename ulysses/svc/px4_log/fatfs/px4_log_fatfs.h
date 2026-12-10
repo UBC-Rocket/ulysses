@@ -1,5 +1,5 @@
-#ifndef ULYSSES_SVC_PX4_LOG_PX4_LOG_FATFS_H
-#define ULYSSES_SVC_PX4_LOG_PX4_LOG_FATFS_H
+#ifndef ULYSSES_SVC_PX4_LOG_FATFS_PX4_LOG_FATFS_H
+#define ULYSSES_SVC_PX4_LOG_FATFS_PX4_LOG_FATFS_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -24,4 +24,4 @@ struct px4_log_fatfs_data {
 void px4_log_fatfs_init(px4_log_t *log, const struct px4_log_fatfs_config *config,
                         struct px4_log_fatfs_data *data);
 
-#endif // ULYSSES_SVC_PX4_LOG_PX4_LOG_FATFS_H
+#endif // ULYSSES_SVC_PX4_LOG_FATFS_PX4_LOG_FATFS_H

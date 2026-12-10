@@ -41,7 +41,7 @@ elseif(ULYSSES_BUILD_CONTEXT STREQUAL "CM4")
         PRIVATE
             px4_log.c
             px4_log_topics.c
-            px4_log_fatfs.c
+            fatfs/px4_log_fatfs.c
     )
 
     add_dependencies(ulysses_svc px4_log_version)

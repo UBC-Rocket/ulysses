@@ -7,7 +7,7 @@
 #include "ulysses/lib/assert.h"
 #include "ulysses/lib/log.h"
 
-#include "px4_log/px4_log_fatfs.h"
+#include "px4_log/fatfs/px4_log_fatfs.h"
 
 #define PX4_LOG_SUBDIR "LOGS"
 #define PX4_LOG_FILENAME_LENGTH (12)
