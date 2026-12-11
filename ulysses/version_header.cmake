@@ -1,0 +1,28 @@
+find_package(Git QUIET)
+set(ULYSSES_VERSION_GIT_HASH "unknown")
+if(Git_FOUND)
+    execute_process(
+        COMMAND ${GIT_EXECUTABLE} rev-parse HEAD
+        WORKING_DIRECTORY "${REPO_ROOT}"
+        OUTPUT_VARIABLE GIT_HASH
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        RESULT_VARIABLE GIT_RESULT
+        ERROR_QUIET
+    )
+    if(GIT_RESULT EQUAL 0 AND NOT GIT_HASH STREQUAL "")
+        set(ULYSSES_VERSION_GIT_HASH "${GIT_HASH}")
+    endif()
+endif()
+
+set(NEW_CONTENT
+    "#ifndef ULYSSES_VERSION\n#define ULYSSES_VERSION\n\n#define ULYSSES_VERSION_GIT_HASH \"${ULYSSES_VERSION_GIT_HASH}\"\n\n#endif // ULYSSES_VERSION\n"
+)
+
+set(OLD_CONTENT "")
+if(EXISTS "${OUTPUT_FILE}")
+    file(READ "${OUTPUT_FILE}" OLD_CONTENT)
+endif()
+
+if(NOT OLD_CONTENT STREQUAL NEW_CONTENT)
+    file(WRITE "${OUTPUT_FILE}" "${NEW_CONTENT}")
+endif()
