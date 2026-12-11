@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <string.h>
@@ -10,38 +11,28 @@
 #include "px4_log/fatfs/px4_log_fatfs.h"
 
 #define PX4_LOG_SUBDIRECTORY "LOGS"
-#define PX4_LOG_FILENAME_LENGTH (12)
-#define PX4_LOG_MAX_FILE_INDEX (99999)
+#define PX4_LOG_FILENAME_DIGITS (6)
+#define PX4_LOG_FILENAME_LENGTH (PX4_LOG_FILENAME_DIGITS + 4)
+#define PX4_LOG_MAX_FILE_INDEX (999999)
 #define PX4_LOG_DIRECTORY_PATH_CAPACITY (sizeof(SDPath) + sizeof(PX4_LOG_SUBDIRECTORY))
 #define PX4_LOG_FILE_PATH_CAPACITY (PX4_LOG_DIRECTORY_PATH_CAPACITY + 1 + PX4_LOG_FILENAME_LENGTH)
-
-static char to_upper_ascii(char character)
-{
-    if (character >= 'a' && character <= 'z') {
-        character -= ('a' - 'A');
-    }
-    return character;
-}
 
 static bool format_filename(uint32_t index, char *buffer)
 {
     bool ok = index <= PX4_LOG_MAX_FILE_INDEX;
     if (ok) {
-        buffer[0] = 'L';
-        buffer[1] = 'O';
-        buffer[2] = 'G';
-
         uint32_t remaining = index;
-        for (int i = 7; i >= 3; i--) {
+        for (int i = PX4_LOG_FILENAME_DIGITS - 1; i >= 0; i--) {
             buffer[i] = '0' + (remaining % 10);
             remaining /= 10;
         }
 
-        buffer[8] = '.';
-        buffer[9] = 'U';
-        buffer[10] = 'L';
-        buffer[11] = 'G';
-        buffer[12] = '\0';
+        buffer += PX4_LOG_FILENAME_DIGITS;
+        *buffer++ = '.';
+        *buffer++ = 'U';
+        *buffer++ = 'L';
+        *buffer++ = 'G';
+        *buffer = '\0';
     }
     return ok;
 }
@@ -50,13 +41,14 @@ static bool parse_filename(const char *name, uint32_t *index)
 {
     bool ok = strlen(name) == PX4_LOG_FILENAME_LENGTH;
     if (ok) {
-        ok = to_upper_ascii(name[0]) == 'L' && to_upper_ascii(name[1]) == 'O' &&
-             to_upper_ascii(name[2]) == 'G' && name[8] == '.' && to_upper_ascii(name[9]) == 'U' &&
-             to_upper_ascii(name[10]) == 'L' && to_upper_ascii(name[11]) == 'G';
+        ok = name[PX4_LOG_FILENAME_DIGITS] == '.' &&
+             toupper((unsigned char)name[PX4_LOG_FILENAME_DIGITS + 1]) == 'U' &&
+             toupper((unsigned char)name[PX4_LOG_FILENAME_DIGITS + 2]) == 'L' &&
+             toupper((unsigned char)name[PX4_LOG_FILENAME_DIGITS + 3]) == 'G';
     }
 
     uint32_t value = 0;
-    for (uint32_t i = 3; i < 8 && ok; i++) {
+    for (uint32_t i = 0; i < PX4_LOG_FILENAME_DIGITS && ok; i++) {
         if (name[i] < '0' || name[i] > '9') {
             ok = false;
         } else {
