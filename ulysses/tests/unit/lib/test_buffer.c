@@ -1,9 +1,11 @@
 #include "unity.h"
 
+#include <math.h>
 #include <stdint.h>
 #include <string.h>
 
 #include "ulysses/lib/buffer.h"
+#include "ulysses/lib/math.h"
 
 void setUp(void)
 {
@@ -130,12 +132,90 @@ void test_buffer_writes(void)
     TEST_ASSERT_TRUE(buffer_read_int64_be(data) == int64_value);
 }
 
+static uint32_t float_bits(float value)
+{
+    uint32_t bits;
+    memcpy(&bits, &value, sizeof(bits));
+    return bits;
+}
+
+static uint64_t double_bits(double value)
+{
+    uint64_t bits;
+    memcpy(&bits, &value, sizeof(bits));
+    return bits;
+}
+
+void test_buffer_floats(void)
+{
+    // Verify wire byte order for a known IEEE 754 value (1.0f = 0x3F800000, 1.0 = 0x3FF0000000000000)
+    const uint8_t float_one_le[4] = {0x00, 0x00, 0x80, 0x3F};
+    const uint8_t float_one_be[4] = {0x3F, 0x80, 0x00, 0x00};
+    const uint8_t double_one_le[8] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xF0, 0x3F};
+    const uint8_t double_one_be[8] = {0x3F, 0xF0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+
+    uint8_t data[8] = {0};
+
+    buffer_write_float_le(data, 1.0f);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(float_one_le, data, 4);
+    TEST_ASSERT_EQUAL_HEX32(float_bits(1.0f), float_bits(buffer_read_float_le(float_one_le)));
+
+    buffer_write_float_be(data, 1.0f);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(float_one_be, data, 4);
+    TEST_ASSERT_EQUAL_HEX32(float_bits(1.0f), float_bits(buffer_read_float_be(float_one_be)));
+
+    buffer_write_double_le(data, 1.0);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(double_one_le, data, 8);
+    TEST_ASSERT_TRUE(double_bits(buffer_read_double_le(double_one_le)) == double_bits(1.0));
+
+    buffer_write_double_be(data, 1.0);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(double_one_be, data, 8);
+    TEST_ASSERT_TRUE(double_bits(buffer_read_double_be(double_one_be)) == double_bits(1.0));
+
+    const float float_values[] = {
+        1.0f, -1.0f, 3.1415927f, -3.1415927f, 0.0f, INFINITY, -INFINITY, NAN,
+    };
+
+    for (uint32_t i = 0; i < ARRAY_LEN(float_values); i++) {
+        uint32_t expected_bits = float_bits(float_values[i]);
+
+        memset(data, 0, sizeof(data));
+        buffer_write_float_le(data, float_values[i]);
+        float decoded_le = buffer_read_float_le(data);
+        TEST_ASSERT_EQUAL_HEX32(expected_bits, float_bits(decoded_le));
+
+        memset(data, 0, sizeof(data));
+        buffer_write_float_be(data, float_values[i]);
+        float decoded_be = buffer_read_float_be(data);
+        TEST_ASSERT_EQUAL_HEX32(expected_bits, float_bits(decoded_be));
+    }
+
+    const double double_values[] = {
+        1.0, -1.0, 3.141592653589793, -3.141592653589793, 0.0, INFINITY, -INFINITY, NAN,
+    };
+
+    for (uint32_t i = 0; i < ARRAY_LEN(double_values); i++) {
+        uint64_t expected_bits = double_bits(double_values[i]);
+
+        memset(data, 0, sizeof(data));
+        buffer_write_double_le(data, double_values[i]);
+        double decoded_le = buffer_read_double_le(data);
+        TEST_ASSERT_TRUE(double_bits(decoded_le) == expected_bits);
+
+        memset(data, 0, sizeof(data));
+        buffer_write_double_be(data, double_values[i]);
+        double decoded_be = buffer_read_double_be(data);
+        TEST_ASSERT_TRUE(double_bits(decoded_be) == expected_bits);
+    }
+}
+
 int main(void)
 {
     UNITY_BEGIN();
 
     RUN_TEST(test_buffer_reads);
     RUN_TEST(test_buffer_writes);
+    RUN_TEST(test_buffer_floats);
 
     return UNITY_END();
 }

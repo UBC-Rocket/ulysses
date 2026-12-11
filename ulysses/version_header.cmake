@@ -1,5 +1,5 @@
 find_package(Git QUIET)
-set(PX4_LOG_SW_VERSION "unknown")
+set(ULYSSES_VERSION_GIT_HASH "unknown")
 if(Git_FOUND)
     execute_process(
         COMMAND ${GIT_EXECUTABLE} rev-parse HEAD
@@ -10,11 +10,13 @@ if(Git_FOUND)
         ERROR_QUIET
     )
     if(GIT_RESULT EQUAL 0 AND NOT GIT_HASH STREQUAL "")
-        set(PX4_LOG_SW_VERSION "${GIT_HASH}")
+        set(ULYSSES_VERSION_GIT_HASH "${GIT_HASH}")
     endif()
 endif()
 
-set(NEW_CONTENT "#ifndef ULYSSES_SVC_PX4_LOG_VERSION_H\n#define ULYSSES_SVC_PX4_LOG_VERSION_H\n#define PX4_LOG_SW_VERSION \"${PX4_LOG_SW_VERSION}\"\n#endif // ULYSSES_SVC_PX4_LOG_VERSION_H\n")
+set(NEW_CONTENT
+    "#ifndef ULYSSES_VERSION\n#define ULYSSES_VERSION\n\n#define ULYSSES_VERSION_GIT_HASH \"${ULYSSES_VERSION_GIT_HASH}\"\n\n#endif // ULYSSES_VERSION\n"
+)
 
 set(OLD_CONTENT "")
 if(EXISTS "${OUTPUT_FILE}")

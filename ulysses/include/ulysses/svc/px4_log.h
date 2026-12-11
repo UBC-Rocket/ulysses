@@ -10,6 +10,8 @@
  * @brief PX4 ULog flight data recorder service instance
  *
  * Call all functions on an instance from a single task (never from an ISR).
+ * Recording calls periodically sync complete sectors to storage. Call px4_log_stop()
+ * to flush any remaining data and close the log file.
  */
 typedef struct px4_log px4_log_t;
 
@@ -87,11 +89,6 @@ enum px4_log_battery_warning {
     PX4_LOG_BATTERY_WARNING_FAILED = 4,    ///< Battery failed
     PX4_LOG_BATTERY_WARNING_UNHEALTHY = 6, ///< Battery unhealthy
     PX4_LOG_BATTERY_WARNING_CHARGING = 7,  ///< Battery charging
-};
-
-struct px4_log_event {
-    enum px4_log_event_level level; ///< Event severity
-    const char *message;            ///< NUL-terminated message text
 };
 
 struct px4_log_sensor_combined {
@@ -349,20 +346,6 @@ struct px4_log_vehicle_status {
 enum uls_status px4_log_start(px4_log_t *log);
 
 /**
- * @brief Flushes buffered data and syncs the active log file to storage
- *
- * A small trailing portion may remain buffered until the next flush or px4_log_stop().
- *
- * @param[in,out] log Initialized logger instance
- *
- * @retval ULS_STATUS_OK Storage synced
- * @retval ULS_STATUS_NOT_READY Logger is idle
- * @retval ULS_STATUS_ERROR Logger is in the fault state
- * @return Other ULS_STATUS_* error on storage failure
- */
-enum uls_status px4_log_sync(px4_log_t *log);
-
-/**
  * @brief Stops the active logging session and closes the log file
  *
  * Flushes remaining data, syncs, and closes the file. Resets a faulted logger to idle.
@@ -393,7 +376,8 @@ enum uls_status px4_log_dropout(px4_log_t *log, uint16_t duration_ms);
  *
  * @param[in,out] log Initialized logger instance
  * @param timestamp_us Event timestamp in microseconds
- * @param event Event severity and NUL-terminated message
+ * @param level Event severity
+ * @param message NUL-terminated message text
  *
  * @retval ULS_STATUS_OK Event was logged
  * @retval ULS_STATUS_NOT_READY Logger is idle
@@ -401,8 +385,8 @@ enum uls_status px4_log_dropout(px4_log_t *log, uint16_t duration_ms);
  * @retval ULS_STATUS_ERROR Logger is in the fault state
  * @return Other ULS_STATUS_* error on storage failure
  */
-enum uls_status px4_log_event(px4_log_t *log, uint64_t timestamp_us,
-                              const struct px4_log_event *event);
+enum uls_status px4_log_event(px4_log_t *log, uint64_t timestamp_us, enum px4_log_event_level level,
+                              const char *message);
 
 /**
  * @brief Logs a sensor_combined sample

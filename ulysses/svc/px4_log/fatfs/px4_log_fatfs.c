@@ -1,227 +1,265 @@
+#include <stdbool.h>
 #include <stddef.h>
 #include <string.h>
 
 #include "bsp_driver_sd.h"
 #include "fatfs.h"
 
-#include "ulysses/lib/assert.h"
 #include "ulysses/lib/log.h"
 
 #include "px4_log/fatfs/px4_log_fatfs.h"
 
-#define PX4_LOG_SUBDIR "LOGS"
+#define PX4_LOG_SUBDIRECTORY "LOGS"
 #define PX4_LOG_FILENAME_LENGTH (12)
 #define PX4_LOG_MAX_FILE_INDEX (99999)
-#define PX4_LOG_DIR_PATH_CAPACITY (sizeof(SDPath) + sizeof(PX4_LOG_SUBDIR))
-#define PX4_LOG_FILE_PATH_CAPACITY (PX4_LOG_DIR_PATH_CAPACITY + 1 + PX4_LOG_FILENAME_LENGTH)
+#define PX4_LOG_DIRECTORY_PATH_CAPACITY (sizeof(SDPath) + sizeof(PX4_LOG_SUBDIRECTORY))
+#define PX4_LOG_FILE_PATH_CAPACITY (PX4_LOG_DIRECTORY_PATH_CAPACITY + 1 + PX4_LOG_FILENAME_LENGTH)
 
-static char to_upper_ascii(char ch)
+static char to_upper_ascii(char character)
 {
-    if (ch >= 'a' && ch <= 'z') {
-        return ch - ('a' - 'A');
+    if (character >= 'a' && character <= 'z') {
+        character -= ('a' - 'A');
     }
-    return ch;
+    return character;
 }
 
-static bool format_filename(uint32_t index, char *buf)
+static bool format_filename(uint32_t index, char *buffer)
 {
-    if (index > PX4_LOG_MAX_FILE_INDEX) {
-        return false;
+    bool ok = index <= PX4_LOG_MAX_FILE_INDEX;
+    if (ok) {
+        buffer[0] = 'L';
+        buffer[1] = 'O';
+        buffer[2] = 'G';
+
+        uint32_t remaining = index;
+        for (int i = 7; i >= 3; i--) {
+            buffer[i] = '0' + (remaining % 10);
+            remaining /= 10;
+        }
+
+        buffer[8] = '.';
+        buffer[9] = 'U';
+        buffer[10] = 'L';
+        buffer[11] = 'G';
+        buffer[12] = '\0';
     }
-
-    buf[0] = 'L';
-    buf[1] = 'O';
-    buf[2] = 'G';
-
-    uint32_t rem = index;
-    for (int i = 7; i >= 3; i--) {
-        buf[i] = '0' + (rem % 10);
-        rem /= 10;
-    }
-
-    buf[8] = '.';
-    buf[9] = 'U';
-    buf[10] = 'L';
-    buf[11] = 'G';
-    buf[12] = '\0';
-    return true;
+    return ok;
 }
 
 static bool parse_filename(const char *name, uint32_t *index)
 {
-    if (strlen(name) != PX4_LOG_FILENAME_LENGTH) {
-        return false;
-    }
-
-    if (to_upper_ascii(name[0]) != 'L' || to_upper_ascii(name[1]) != 'O' ||
-        to_upper_ascii(name[2]) != 'G' || name[8] != '.' || to_upper_ascii(name[9]) != 'U' ||
-        to_upper_ascii(name[10]) != 'L' || to_upper_ascii(name[11]) != 'G') {
-        return false;
+    bool ok = strlen(name) == PX4_LOG_FILENAME_LENGTH;
+    if (ok) {
+        ok = to_upper_ascii(name[0]) == 'L' && to_upper_ascii(name[1]) == 'O' &&
+             to_upper_ascii(name[2]) == 'G' && name[8] == '.' && to_upper_ascii(name[9]) == 'U' &&
+             to_upper_ascii(name[10]) == 'L' && to_upper_ascii(name[11]) == 'G';
     }
 
     uint32_t value = 0;
-    for (uint32_t i = 3; i < 8; i++) {
+    for (uint32_t i = 3; i < 8 && ok; i++) {
         if (name[i] < '0' || name[i] > '9') {
-            return false;
+            ok = false;
+        } else {
+            value = value * 10 + (name[i] - '0');
         }
-        value = value * 10 + (name[i] - '0');
     }
 
-    *index = value;
-    return true;
+    if (ok) {
+        *index = value;
+    }
+    return ok;
 }
 
-static uint32_t build_dir_path(char *buf)
+static uint32_t build_directory_path(char *buffer)
 {
-    uint32_t drive_len = strlen(SDPath);
-    memcpy(buf, SDPath, drive_len);
-    memcpy(buf + drive_len, PX4_LOG_SUBDIR, sizeof(PX4_LOG_SUBDIR));
-    return drive_len + sizeof(PX4_LOG_SUBDIR) - 1;
+    uint32_t drive_length = strlen(SDPath);
+    memcpy(buffer, SDPath, drive_length);
+    memcpy(buffer + drive_length, PX4_LOG_SUBDIRECTORY, sizeof(PX4_LOG_SUBDIRECTORY));
+    return drive_length + sizeof(PX4_LOG_SUBDIRECTORY) - 1;
 }
 
-static enum uls_status map_fresult(FRESULT res)
+static enum uls_status map_fresult(FRESULT result)
 {
-    switch (res) {
+    enum uls_status status = ULS_STATUS_ERROR;
+    switch (result) {
     case FR_OK:
-        return ULS_STATUS_OK;
+        status = ULS_STATUS_OK;
+        break;
     case FR_NOT_READY:
     case FR_NO_FILESYSTEM:
-        return ULS_STATUS_NOT_READY;
+        status = ULS_STATUS_NOT_READY;
+        break;
     case FR_TIMEOUT:
-        return ULS_STATUS_TIMEOUT;
+        status = ULS_STATUS_TIMEOUT;
+        break;
     case FR_LOCKED:
-        return ULS_STATUS_BUSY;
+        status = ULS_STATUS_BUSY;
+        break;
     default:
-        return ULS_STATUS_ERROR;
+        break;
     }
+    return status;
 }
 
-static enum uls_status find_next_index(const char *dir_path, uint32_t *next_index)
+static enum uls_status find_next_index(const char *directory_path, uint32_t *next_index)
 {
-    DIR dir;
-    FRESULT res = f_opendir(&dir, dir_path);
-    if (res != FR_OK) {
-        return map_fresult(res);
-    }
+    DIR directory;
+    FRESULT result = f_opendir(&directory, directory_path);
+    enum uls_status status = map_fresult(result);
 
-    bool found = false;
-    uint32_t max_index = 0;
-    FILINFO fno;
+    if (status == ULS_STATUS_OK) {
+        bool found = false;
+        uint32_t max_index = 0;
+        FILINFO file_info;
 
-    for (;;) {
-        res = f_readdir(&dir, &fno);
-        if (res != FR_OK || fno.fname[0] == '\0') {
-            break;
-        }
+        for (;;) {
+            result = f_readdir(&directory, &file_info);
+            if (result != FR_OK || file_info.fname[0] == '\0') {
+                break;
+            }
 
-        uint32_t index = 0;
-        if (parse_filename(fno.fname, &index)) {
-            if (!found || index > max_index) {
-                found = true;
-                max_index = index;
+            uint32_t index = 0;
+            if (parse_filename(file_info.fname, &index)) {
+                if (!found || index > max_index) {
+                    found = true;
+                    max_index = index;
+                }
             }
         }
+
+        (void)f_closedir(&directory);
+
+        status = map_fresult(result);
+        if (status == ULS_STATUS_OK) {
+            *next_index = found ? (max_index + 1) : 0;
+        }
     }
 
-    (void)f_closedir(&dir);
-
-    if (res != FR_OK) {
-        return map_fresult(res);
-    }
-
-    *next_index = found ? (max_index + 1) : 0;
-    return ULS_STATUS_OK;
+    return status;
 }
 
-static enum uls_status fatfs_open_next(void *ctx)
+static enum uls_status fatfs_open_next(void *context)
 {
-    struct px4_log_fatfs_data *data = ctx;
-
-    if (BSP_SD_IsDetected() != SD_PRESENT || retSD != 0) {
-        return ULS_STATUS_NOT_READY;
-    }
-
-    FRESULT res = f_mount(&SDFatFS, SDPath, 1);
-    if (res != FR_OK) {
-        LOG_ERR("px4_log: f_mount failed (%d)", res);
-        return map_fresult(res);
-    }
-
-    char path[PX4_LOG_FILE_PATH_CAPACITY];
-    uint32_t dir_len = build_dir_path(path);
-
-    res = f_mkdir(path);
-    if (res != FR_OK && res != FR_EXIST) {
-        LOG_ERR("px4_log: f_mkdir %s failed (%d)", path, res);
-        (void)f_mount(NULL, SDPath, 0);
-        return map_fresult(res);
-    }
-
-    uint32_t next_index = 0;
-    enum uls_status status = find_next_index(path, &next_index);
-    if (status != ULS_STATUS_OK) {
-        (void)f_mount(NULL, SDPath, 0);
-        return status;
-    }
-
-    path[dir_len] = '/';
-    if (!format_filename(next_index, path + dir_len + 1)) {
-        LOG_ERR("px4_log: log file index exhausted");
-        (void)f_mount(NULL, SDPath, 0);
-        return ULS_STATUS_NO_SPACE;
-    }
-
-    res = f_open(&data->file, path, FA_CREATE_NEW | FA_WRITE);
-    if (res != FR_OK) {
-        LOG_ERR("px4_log: f_open %s failed (%d)", path, res);
-        (void)f_mount(NULL, SDPath, 0);
-        return map_fresult(res);
-    }
-
-    data->file_open = true;
-    LOG_INF("px4_log: opened %s", path);
-    return ULS_STATUS_OK;
-}
-
-static enum uls_status fatfs_write(void *ctx, const uint8_t *buf, uint32_t length)
-{
-    struct px4_log_fatfs_data *data = ctx;
-
-    UINT written = 0;
-    FRESULT res = f_write(&data->file, buf, length, &written);
-    if (res != FR_OK) {
-        return map_fresult(res);
-    }
-    if (written != length) {
-        return ULS_STATUS_NO_SPACE;
-    }
-
-    return ULS_STATUS_OK;
-}
-
-static enum uls_status fatfs_sync(void *ctx)
-{
-    struct px4_log_fatfs_data *data = ctx;
-
-    FRESULT res = f_sync(&data->file);
-    if (res != FR_OK) {
-        return map_fresult(res);
-    }
-
-    return ULS_STATUS_OK;
-}
-
-static enum uls_status fatfs_close(void *ctx)
-{
-    struct px4_log_fatfs_data *data = ctx;
+    (void)context;
 
     enum uls_status status = ULS_STATUS_OK;
-    if (data->file_open) {
-        FRESULT res = f_close(&data->file);
-        data->file_open = false;
-        if (res != FR_OK) {
-            status = map_fresult(res);
+    bool mounted = false;
+    char path[PX4_LOG_FILE_PATH_CAPACITY];
+    uint32_t directory_length = 0;
+    uint32_t next_index = 0;
+
+    if (BSP_SD_IsDetected() != SD_PRESENT || retSD != 0) {
+        status = ULS_STATUS_NOT_READY;
+    }
+
+    if (status == ULS_STATUS_OK) {
+        // Re-link the driver so FatFs clears disk.is_initialized and re-runs BSP_SD_Init()
+        // on a newly inserted (hot-swapped) SD card.
+        (void)FATFS_UnLinkDriver(SDPath);
+        retSD = FATFS_LinkDriver(&SD_Driver, SDPath);
+        if (retSD != 0) {
+            LOG_ERR("px4_log: FATFS_LinkDriver failed (%u)", retSD);
+            status = ULS_STATUS_ERROR;
         }
+    }
+
+    if (status == ULS_STATUS_OK) {
+        mounted = true;
+        FRESULT result = f_mount(&SDFatFS, SDPath, 1);
+        if (result != FR_OK) {
+            LOG_ERR("px4_log: f_mount failed (%d)", result);
+            status = map_fresult(result);
+        }
+    }
+
+    if (status == ULS_STATUS_OK) {
+        directory_length = build_directory_path(path);
+        FRESULT result = f_mkdir(path);
+        if (result != FR_OK && result != FR_EXIST) {
+            LOG_ERR("px4_log: f_mkdir %s failed (%d)", path, result);
+            status = map_fresult(result);
+        }
+    }
+
+    if (status == ULS_STATUS_OK) {
+        status = find_next_index(path, &next_index);
+    }
+
+    if (status == ULS_STATUS_OK) {
+        path[directory_length] = '/';
+        if (!format_filename(next_index, path + directory_length + 1)) {
+            LOG_ERR("px4_log: log file index exhausted");
+            status = ULS_STATUS_NO_SPACE;
+        }
+    }
+
+    if (status == ULS_STATUS_OK) {
+        FRESULT result = f_open(&SDFile, path, FA_CREATE_NEW | FA_WRITE);
+        if (result != FR_OK) {
+            LOG_ERR("px4_log: f_open %s failed (%d)", path, result);
+            status = map_fresult(result);
+        }
+    }
+
+    if (status == ULS_STATUS_OK) {
+        LOG_INF("px4_log: opened %s", path);
+    } else if (mounted) {
+        (void)f_mount(NULL, SDPath, 0);
+    }
+
+    return status;
+}
+
+static enum uls_status fatfs_write(void *context, const uint8_t *buffer, uint32_t length)
+{
+    (void)context;
+
+    enum uls_status status = ULS_STATUS_OK;
+    if (BSP_SD_IsDetected() != SD_PRESENT) {
+        status = ULS_STATUS_NOT_READY;
+    }
+
+    if (status == ULS_STATUS_OK) {
+        UINT written = 0;
+        FRESULT result = f_write(&SDFile, buffer, length, &written);
+        if (result != FR_OK) {
+            status = map_fresult(result);
+        } else if (written != length) {
+            status = ULS_STATUS_NO_SPACE;
+        }
+    }
+
+    return status;
+}
+
+static enum uls_status fatfs_sync(void *context)
+{
+    (void)context;
+
+    enum uls_status status = ULS_STATUS_OK;
+    if (BSP_SD_IsDetected() != SD_PRESENT) {
+        status = ULS_STATUS_NOT_READY;
+    }
+
+    if (status == ULS_STATUS_OK) {
+        status = map_fresult(f_sync(&SDFile));
+    }
+
+    return status;
+}
+
+static enum uls_status fatfs_close(void *context)
+{
+    (void)context;
+
+    enum uls_status status = ULS_STATUS_OK;
+    if (BSP_SD_IsDetected() == SD_PRESENT) {
+        FRESULT result = f_close(&SDFile);
+        if (result != FR_OK) {
+            status = map_fresult(result);
+        }
+    } else {
+        status = ULS_STATUS_NOT_READY;
     }
 
     (void)f_mount(NULL, SDPath, 0);
@@ -235,18 +273,7 @@ static const struct px4_log_storage_ops fatfs_storage_ops = {
     .close = fatfs_close,
 };
 
-void px4_log_fatfs_init(px4_log_t *log, const struct px4_log_fatfs_config *config,
-                        struct px4_log_fatfs_data *data)
+void px4_log_fatfs_init(px4_log_t *log, const struct px4_log_config *config)
 {
-    ULYSSES_ASSERT(config != NULL, "px4_log FatFs config must not be NULL");
-    ULYSSES_ASSERT(data != NULL, "px4_log FatFs data must not be NULL");
-
-    memset(data, 0, sizeof(*data));
-
-    struct px4_log_config core_config = {
-        .storage = {.ctx = data, .ops = &fatfs_storage_ops},
-        .hw_version = config->hw_version,
-        .sync_interval_ms = config->sync_interval_ms,
-    };
-    px4_log_core_init(log, &core_config);
+    px4_log_core_init(log, config, &fatfs_storage_ops, NULL);
 }
