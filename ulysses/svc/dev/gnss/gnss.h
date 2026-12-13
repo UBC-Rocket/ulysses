@@ -1,5 +1,5 @@
-#ifndef ULYSSES_SVC_GNSS_GNSS_PRIV
-#define ULYSSES_SVC_GNSS_GNSS_PRIV
+#ifndef ULYSSES_SVC_GNSS_PRIV
+#define ULYSSES_SVC_GNSS_PRIV
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -23,4 +23,4 @@ struct dev_gnss {
     const struct dev_gnss_ops *ops;
 };
 
-#endif // ULYSSES_SVC_GNSS_GNSS_PRIV
+#endif // ULYSSES_SVC_GNSS_PRIV
