@@ -42,7 +42,9 @@ MEMORY
   RAM (xrw)     : ORIGIN = 0x20000000, LENGTH = 128K
   ITCMRAM (xrw) : ORIGIN = 0x00000000, LENGTH = 64K
   SRAM4(xrw)    : ORIGIN = 0x38000000, LENGTH = 56K
-  RTT (rw)      : ORIGIN = 0x3800E000, LENGTH = 8K /* Place in the top portion of SRAM4 */
+  RTT_CB  (rw)  : ORIGIN = 0x3800E000, LENGTH = 128 /* RTT control block */
+  RTT_CM7 (rw)  : ORIGIN = 0x3800E080, LENGTH = 2K + 16 /* RTT up and down buffers */
+  RTT_CM4 (rw)  : ORIGIN = 0x3800E890, LENGTH = 2K + 16 /* RTT up and down buffers */
 }
 /* Highest address of the user mode stack */
 _estack = 0x20020000;    /* end of RAM */
@@ -221,11 +223,15 @@ SECTIONS
     . = ALIGN(8);
   } >RAM
 
-  .rtt ORIGIN(RTT) (NOLOAD) :
+  .rtt.cb ORIGIN(RTT_CB) (NOLOAD) :
   {
     KEEP(*(.rtt.cb))
-    KEEP(*(.rtt.buffers))
-  } >RTT
+  } >RTT_CB
+
+  .rtt.cm7 ORIGIN(RTT_CM7) (NOLOAD) :
+  {
+    KEEP(*(.rtt.cm7))
+  } >RTT_CM7
 
   /* Remove information from the standard libraries */
   /DISCARD/ :
