@@ -4,12 +4,17 @@ get_filename_component(ULYSSES_REPO_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE
 
 option(ULYSSES_BUILD_NATIVE "Build for the current host" OFF)
 option(ULYSSES_BUILD_TESTS "Build unit tests" OFF)
+option(ULYSSES_ASSERTIONS_ENABLE "Enable assertions" ON)
 
 # Interface library to link against for accessing public headers
 set(ULYSSES_INCLUDE_DIR "${CMAKE_CURRENT_LIST_DIR}/include")
 set(ULYSSES_PROJECT_INCLUDE_DIR "${ULYSSES_INCLUDE_DIR}/ulysses")
 
 add_library(ulysses_public_headers INTERFACE)
+
+if(ULYSSES_ASSERTIONS_ENABLE)
+    target_compile_definitions(ulysses_public_headers INTERFACE ULYSSES_ASSERTIONS_ENABLE)
+endif()
 
 target_include_directories(ulysses_public_headers
     INTERFACE
