@@ -15,6 +15,7 @@ endif()
 
 option(ULYSSES_BUILD_NATIVE "Build for the host computer" OFF)
 option(ULYSSES_BUILD_TESTS "Build unit tests" OFF)
+option(ULYSSES_ASSERTIONS_ENABLE "Enable assertions" ON)
 
 # Set the project name
 set(CMAKE_PROJECT_NAME ulysses)
