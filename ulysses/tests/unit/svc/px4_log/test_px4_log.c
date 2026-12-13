@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "ulysses/lib/buffer.h"
+#include "ulysses/lib/math.h"
 #include "ulysses/lib/timestamp.h"
 #include "ulysses/svc/px4_log.h"
 
@@ -134,27 +135,23 @@ struct parsed_ulog {
 
 static uint32_t ulog_base_type_size(const char *type, uint32_t length)
 {
-    if ((length == 8 && memcmp(type, "uint64_t", 8) == 0) ||
-        (length == 7 && memcmp(type, "int64_t", 7) == 0) ||
-        (length == 6 && memcmp(type, "double", 6) == 0)) {
-        return 8;
+    static const struct {
+        const char *name;
+        uint32_t size;
+    } base_types[] = {
+        {"uint64_t", 8}, {"int64_t", 8}, {"double", 8},   {"uint32_t", 4},
+        {"int32_t", 4},  {"float", 4},   {"uint16_t", 2}, {"int16_t", 2},
+        {"uint8_t", 1},  {"int8_t", 1},  {"bool", 1},     {"char", 1},
+    };
+
+    uint32_t size = 0;
+    for (uint32_t i = 0; i < ARRAY_LEN(base_types); i++) {
+        if (strlen(base_types[i].name) == length && memcmp(base_types[i].name, type, length) == 0) {
+            size = base_types[i].size;
+            break;
+        }
     }
-    if ((length == 8 && memcmp(type, "uint32_t", 8) == 0) ||
-        (length == 7 && memcmp(type, "int32_t", 7) == 0) ||
-        (length == 5 && memcmp(type, "float", 5) == 0)) {
-        return 4;
-    }
-    if ((length == 8 && memcmp(type, "uint16_t", 8) == 0) ||
-        (length == 7 && memcmp(type, "int16_t", 7) == 0)) {
-        return 2;
-    }
-    if ((length == 7 && memcmp(type, "uint8_t", 7) == 0) ||
-        (length == 6 && memcmp(type, "int8_t", 6) == 0) ||
-        (length == 4 && memcmp(type, "bool", 4) == 0) ||
-        (length == 4 && memcmp(type, "char", 4) == 0)) {
-        return 1;
-    }
-    return 0;
+    return size;
 }
 
 static uint32_t resolve_type_size(const struct parsed_ulog *parsed, const char *type,
@@ -406,6 +403,7 @@ void test_buffer_flushing_and_sector_sync(void)
 
     // Leave a partial sector after the dropout record triggers periodic sync.
     const uint32_t dropout_record_size = 5;
+    const uint32_t sync_record_size = 11;
     uint32_t sample_count = 90;
     while (log.buffer_used < PX4_LOG_SECTOR_SIZE ||
            log.buffer_used + dropout_record_size >= PX4_LOG_BUFFER_SIZE ||
@@ -415,7 +413,7 @@ void test_buffer_flushing_and_sector_sync(void)
         sample_count++;
     }
     uint32_t expected_remainder =
-        (log.buffer_used + dropout_record_size) % PX4_LOG_SECTOR_SIZE + 11;
+        (log.buffer_used + dropout_record_size) % PX4_LOG_SECTOR_SIZE + sync_record_size;
 
     uint32_t writes_before_sync = storage.write_count;
     TEST_ASSERT_TRUE(writes_before_sync >= 2);

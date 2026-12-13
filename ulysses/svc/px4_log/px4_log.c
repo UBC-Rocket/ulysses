@@ -1,4 +1,3 @@
-#include <stdbool.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -7,8 +6,6 @@
 #include "ulysses/lib/timestamp.h"
 
 #include "px4_log/px4_log.h"
-
-#define PX4_LOG_TOPIC_NAME_CAPACITY (64)
 
 static inline void assert_initialized(const px4_log_t *log)
 {
@@ -35,6 +32,22 @@ static void reset_session(px4_log_t *log)
     log->state = PX4_LOG_STATE_IDLE;
 }
 
+static enum uls_status buffer_flush(px4_log_t *log, uint32_t length)
+{
+    enum uls_status status = log->ops->write(log->context, log->buffer, length);
+    if (status == ULS_STATUS_OK) {
+        uint32_t remainder = log->buffer_used - length;
+        if (remainder > 0) {
+            memmove(log->buffer, log->buffer + length, remainder);
+        }
+        log->buffer_used = remainder;
+    } else {
+        log->state = PX4_LOG_STATE_FAULT;
+        LOG_ERR("px4_log: storage write failed (%d)", status);
+    }
+    return status;
+}
+
 static enum uls_status buffer_write(const uint8_t *data, uint32_t length, void *user_data)
 {
     px4_log_t *log = user_data;
@@ -49,12 +62,7 @@ static enum uls_status buffer_write(const uint8_t *data, uint32_t length, void *
         length -= chunk;
 
         if (log->buffer_used == sizeof(log->buffer)) {
-            status = log->ops->write(log->context, log->buffer, sizeof(log->buffer));
-            log->buffer_used = 0;
-            if (status != ULS_STATUS_OK) {
-                log->state = PX4_LOG_STATE_FAULT;
-                LOG_ERR("px4_log: storage write failed (%d)", status);
-            }
+            status = buffer_flush(log, sizeof(log->buffer));
         }
     }
 
@@ -66,17 +74,7 @@ static enum uls_status sync_log(px4_log_t *log)
     enum uls_status status = ULS_STATUS_OK;
     uint32_t aligned_length = log->buffer_used - (log->buffer_used % PX4_LOG_SECTOR_SIZE);
     if (aligned_length > 0) {
-        status = log->ops->write(log->context, log->buffer, aligned_length);
-        if (status == ULS_STATUS_OK) {
-            uint32_t remainder = log->buffer_used - aligned_length;
-            if (remainder > 0) {
-                memmove(log->buffer, log->buffer + aligned_length, remainder);
-            }
-            log->buffer_used = remainder;
-        } else {
-            log->state = PX4_LOG_STATE_FAULT;
-            LOG_ERR("px4_log: storage write failed during sync (%d)", status);
-        }
+        status = buffer_flush(log, aligned_length);
     }
 
     if (status == ULS_STATUS_OK) {
@@ -102,8 +100,7 @@ static enum uls_status sync_log(px4_log_t *log)
 static enum uls_status periodic_sync(px4_log_t *log)
 {
     enum uls_status status = ULS_STATUS_OK;
-    uint64_t now_us = timestamp_now_us();
-    if (now_us >= log->last_sync_us && (now_us - log->last_sync_us) >= log->sync_interval_us) {
+    if ((timestamp_now_us() - log->last_sync_us) >= log->sync_interval_us) {
         status = sync_log(log);
     }
     return status;
@@ -147,8 +144,6 @@ enum uls_status px4_log_start(px4_log_t *log)
     }
 
     if (status == ULS_STATUS_OK) {
-        reset_session(log);
-
         uint64_t start_us = timestamp_now_us();
         const struct ulog_writer writer = {.write = buffer_write, .user_data = log};
 
@@ -173,29 +168,17 @@ enum uls_status px4_log_stop(px4_log_t *log)
     enum uls_status status = ULS_STATUS_OK;
 
     if (log->state != PX4_LOG_STATE_IDLE) {
-        if (log->state == PX4_LOG_STATE_LOGGING) {
-            if (log->buffer_used > 0) {
-                status = log->ops->write(log->context, log->buffer, log->buffer_used);
-                if (status != ULS_STATUS_OK) {
-                    LOG_ERR("px4_log: final flush failed (%d)", status);
-                }
-            }
-
-            if (status == ULS_STATUS_OK) {
-                status = log->ops->sync(log->context);
-                if (status != ULS_STATUS_OK) {
-                    LOG_ERR("px4_log: final sync failed (%d)", status);
-                }
+        if (log->state == PX4_LOG_STATE_LOGGING && log->buffer_used > 0) {
+            status = log->ops->write(log->context, log->buffer, log->buffer_used);
+            if (status != ULS_STATUS_OK) {
+                LOG_ERR("px4_log: final flush failed (%d)", status);
             }
         }
 
-        if (status == ULS_STATUS_OK) {
-            status = log->ops->close(log->context);
-            if (status != ULS_STATUS_OK) {
-                LOG_ERR("px4_log: storage close failed (%d)", status);
-            }
-        } else {
-            (void)log->ops->close(log->context);
+        enum uls_status close_status = log->ops->close(log->context);
+        if (status == ULS_STATUS_OK && close_status != ULS_STATUS_OK) {
+            LOG_ERR("px4_log: storage close failed (%d)", close_status);
+            status = close_status;
         }
 
         reset_session(log);
@@ -220,7 +203,7 @@ enum uls_status px4_log_dropout(px4_log_t *log, uint16_t duration_ms)
     return status;
 }
 
-enum uls_status px4_log_event(px4_log_t *log, uint64_t timestamp_us, enum px4_log_event_level level,
+enum uls_status px4_log_event(px4_log_t *log, uint64_t timestamp_us, enum ulog_log_level level,
                               const char *message)
 {
     assert_initialized(log);
@@ -229,7 +212,7 @@ enum uls_status px4_log_event(px4_log_t *log, uint64_t timestamp_us, enum px4_lo
     enum uls_status status = check_logging_state(log);
     if (status == ULS_STATUS_OK) {
         const struct ulog_writer writer = {.write = buffer_write, .user_data = log};
-        status = ulog_write_string(&writer, (enum ulog_log_level)level, timestamp_us, message);
+        status = ulog_write_string(&writer, level, timestamp_us, message);
     }
     if (status == ULS_STATUS_OK) {
         status = periodic_sync(log);
@@ -239,50 +222,39 @@ enum uls_status px4_log_event(px4_log_t *log, uint64_t timestamp_us, enum px4_lo
 }
 
 static enum uls_status lazy_subscribe(px4_log_t *log, const struct ulog_writer *writer,
-                                      uint8_t topic, uint8_t multi_id, const char *topic_format,
+                                      uint8_t topic, uint8_t multi_id, const char *topic_name,
                                       uint16_t *message_id)
 {
     enum uls_status status = ULS_STATUS_OK;
-    bool found = false;
+    uint16_t id = 0;
 
-    for (uint16_t i = 0; i < log->subscription_count; i++) {
-        if (log->subscriptions[i].topic == topic && log->subscriptions[i].multi_id == multi_id) {
-            *message_id = i;
-            found = true;
-            break;
+    while (id < log->subscription_count &&
+           (log->subscriptions[id].topic != topic || log->subscriptions[id].multi_id != multi_id)) {
+        id++;
+    }
+
+    if (id == log->subscription_count) {
+        if (log->subscription_count >= PX4_LOG_MAX_SUBSCRIPTIONS) {
+            status = ULS_STATUS_NO_SPACE;
+        } else {
+            status = ulog_write_subscription(writer, id, multi_id, topic_name);
+            if (status == ULS_STATUS_OK) {
+                log->subscriptions[id].topic = topic;
+                log->subscriptions[id].multi_id = multi_id;
+                log->subscription_count++;
+            }
         }
     }
 
-    if (!found && log->subscription_count >= PX4_LOG_MAX_SUBSCRIPTIONS) {
-        status = ULS_STATUS_NO_SPACE;
-    }
-
-    if (!found && status == ULS_STATUS_OK) {
-        const char *colon = strchr(topic_format, ':');
-        ULYSSES_ASSERT(colon != NULL, "px4_log topic format must contain ':'");
-        uint32_t name_length = colon - topic_format;
-        ULYSSES_ASSERT(name_length > 0 && name_length < PX4_LOG_TOPIC_NAME_CAPACITY,
-                       "px4_log topic name length out of range");
-
-        char topic_name[PX4_LOG_TOPIC_NAME_CAPACITY];
-        memcpy(topic_name, topic_format, name_length);
-        topic_name[name_length] = '\0';
-
-        uint16_t id = log->subscription_count;
-        status = ulog_write_subscription(writer, id, multi_id, topic_name);
-        if (status == ULS_STATUS_OK) {
-            log->subscriptions[id].topic = topic;
-            log->subscriptions[id].multi_id = multi_id;
-            log->subscription_count++;
-            *message_id = id;
-        }
+    if (status == ULS_STATUS_OK) {
+        *message_id = id;
     }
 
     return status;
 }
 
 enum uls_status px4_log_core_write_data(px4_log_t *log, uint8_t topic, uint8_t multi_id,
-                                        const char *topic_format, const uint8_t *payload,
+                                        const char *topic_name, const uint8_t *payload,
                                         uint32_t length)
 {
     const struct ulog_writer writer = {.write = buffer_write, .user_data = log};
@@ -290,7 +262,7 @@ enum uls_status px4_log_core_write_data(px4_log_t *log, uint8_t topic, uint8_t m
 
     enum uls_status status = check_logging_state(log);
     if (status == ULS_STATUS_OK) {
-        status = lazy_subscribe(log, &writer, topic, multi_id, topic_format, &message_id);
+        status = lazy_subscribe(log, &writer, topic, multi_id, topic_name, &message_id);
     }
     if (status == ULS_STATUS_OK) {
         status = ulog_write_data(&writer, message_id, payload, length);

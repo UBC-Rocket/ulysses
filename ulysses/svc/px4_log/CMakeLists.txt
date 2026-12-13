@@ -15,7 +15,7 @@ if(ULYSSES_BUILD_NATIVE)
         PUBLIC
             "${CMAKE_CURRENT_LIST_DIR}/.."
     )
-elseif(ULYSSES_BUILD_CONTEXT STREQUAL "CM4")
+else()
     target_sources(ulysses_svc
         PRIVATE
             px4_log.c
@@ -23,6 +23,7 @@ elseif(ULYSSES_BUILD_CONTEXT STREQUAL "CM4")
             fatfs/px4_log_fatfs.c
     )
 
+    # FatFs and SD BSP headers, only in the CM4's CubeMX project
     target_link_libraries(ulysses_svc
         PRIVATE
             stm32cubemx

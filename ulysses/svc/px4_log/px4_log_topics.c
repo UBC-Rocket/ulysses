@@ -40,52 +40,57 @@ enum px4_log_topic {
     TOPIC_COUNT,
 };
 
+struct topic_def {
+    const char *name;
+    const char *format;
+};
+
+#define TOPIC_DEF(topic_name, fields)                                                          \
+    {                                                                                          \
+        .name = #topic_name,                                                                   \
+        .format = ULOG_FORMAT_NAME(topic_name) ULOG_FIELD(ULOG_TYPE_UINT64, timestamp) fields, \
+    }
+
 // clang-format off
-static const char *const TOPIC_FORMATS[TOPIC_COUNT] = {
-    [TOPIC_SENSOR_COMBINED] =
-        ULOG_FORMAT_NAME(sensor_combined)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+static const struct topic_def TOPICS[TOPIC_COUNT] = {
+    [TOPIC_SENSOR_COMBINED] = TOPIC_DEF(
+        sensor_combined,
         ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", gyro_rad)
         // ULOG_FIELD(ULOG_TYPE_UINT32, gyro_integral_dt)                 // PX4-specific
         // ULOG_FIELD(ULOG_TYPE_INT32, accelerometer_timestamp_relative)  // PX4-specific
         ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", accelerometer_m_s2)
         // ULOG_FIELD(ULOG_TYPE_UINT32, accelerometer_integral_dt)        // PX4-specific
         ULOG_FIELD(ULOG_TYPE_UINT8, accelerometer_clipping)
-        ULOG_FIELD(ULOG_TYPE_UINT8, gyro_clipping),
-    [TOPIC_SENSOR_ACCEL] =
-        ULOG_FORMAT_NAME(sensor_accel)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_UINT8, gyro_clipping)),
+    [TOPIC_SENSOR_ACCEL] = TOPIC_DEF(
+        sensor_accel,
         ULOG_FIELD(ULOG_TYPE_UINT64, timestamp_sample)
         ULOG_FIELD(ULOG_TYPE_FLOAT, x)
         ULOG_FIELD(ULOG_TYPE_FLOAT, y)
         ULOG_FIELD(ULOG_TYPE_FLOAT, z)
         ULOG_FIELD(ULOG_TYPE_FLOAT, temperature)
-        ULOG_FIELD(ULOG_TYPE_UINT8 "[3]", clip_counter),
-    [TOPIC_SENSOR_GYRO] =
-        ULOG_FORMAT_NAME(sensor_gyro)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_UINT8 "[3]", clip_counter)),
+    [TOPIC_SENSOR_GYRO] = TOPIC_DEF(
+        sensor_gyro,
         ULOG_FIELD(ULOG_TYPE_UINT64, timestamp_sample)
         ULOG_FIELD(ULOG_TYPE_FLOAT, x)
         ULOG_FIELD(ULOG_TYPE_FLOAT, y)
         ULOG_FIELD(ULOG_TYPE_FLOAT, z)
         ULOG_FIELD(ULOG_TYPE_FLOAT, temperature)
-        ULOG_FIELD(ULOG_TYPE_UINT8 "[3]", clip_counter),
-    [TOPIC_VEHICLE_AIR_DATA] =
-        ULOG_FORMAT_NAME(vehicle_air_data)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_UINT8 "[3]", clip_counter)),
+    [TOPIC_VEHICLE_AIR_DATA] = TOPIC_DEF(
+        vehicle_air_data,
         ULOG_FIELD(ULOG_TYPE_UINT64, timestamp_sample)
         ULOG_FIELD(ULOG_TYPE_FLOAT, baro_alt_meter)
         ULOG_FIELD(ULOG_TYPE_FLOAT, baro_pressure_pa)
         ULOG_FIELD(ULOG_TYPE_FLOAT, ambient_temperature)
-        ULOG_FIELD(ULOG_TYPE_FLOAT, rho),
-    [TOPIC_VEHICLE_MAGNETOMETER] =
-        ULOG_FORMAT_NAME(vehicle_magnetometer)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_FLOAT, rho)),
+    [TOPIC_VEHICLE_MAGNETOMETER] = TOPIC_DEF(
+        vehicle_magnetometer,
         ULOG_FIELD(ULOG_TYPE_UINT64, timestamp_sample)
-        ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", magnetometer_ga),
-    [TOPIC_DISTANCE_SENSOR] =
-        ULOG_FORMAT_NAME(distance_sensor)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", magnetometer_ga)),
+    [TOPIC_DISTANCE_SENSOR] = TOPIC_DEF(
+        distance_sensor,
         ULOG_FIELD(ULOG_TYPE_FLOAT, min_distance)
         ULOG_FIELD(ULOG_TYPE_FLOAT, max_distance)
         ULOG_FIELD(ULOG_TYPE_FLOAT, current_distance)
@@ -96,10 +101,9 @@ static const char *const TOPIC_FORMATS[TOPIC_COUNT] = {
         // ULOG_FIELD(ULOG_TYPE_FLOAT, v_fov)         // PX4-specific
         // ULOG_FIELD(ULOG_TYPE_FLOAT "[4]", q)       // PX4-specific
         // ULOG_FIELD(ULOG_TYPE_UINT8, orientation)   // PX4-specific
-    ,
-    [TOPIC_SENSOR_GPS] =
-        ULOG_FORMAT_NAME(sensor_gps)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+    ),
+    [TOPIC_SENSOR_GPS] = TOPIC_DEF(
+        sensor_gps,
         ULOG_FIELD(ULOG_TYPE_DOUBLE, latitude_deg)
         ULOG_FIELD(ULOG_TYPE_DOUBLE, longitude_deg)
         ULOG_FIELD(ULOG_TYPE_DOUBLE, altitude_msl_m)
@@ -109,51 +113,43 @@ static const char *const TOPIC_FORMATS[TOPIC_COUNT] = {
         ULOG_FIELD(ULOG_TYPE_FLOAT, vel_m_s)
         ULOG_FIELD(ULOG_TYPE_FLOAT, cog_rad)
         ULOG_FIELD(ULOG_TYPE_UINT8, fix_type)
-        ULOG_FIELD(ULOG_TYPE_UINT8, satellites_used),
-    [TOPIC_VEHICLE_ATTITUDE] =
-        ULOG_FORMAT_NAME(vehicle_attitude)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_UINT8, satellites_used)),
+    [TOPIC_VEHICLE_ATTITUDE] = TOPIC_DEF(
+        vehicle_attitude,
         ULOG_FIELD(ULOG_TYPE_UINT64, timestamp_sample)
         ULOG_FIELD(ULOG_TYPE_FLOAT "[4]", q)
         // ULOG_FIELD(ULOG_TYPE_FLOAT "[4]", delta_q_reset)   // PX4-specific
         // ULOG_FIELD(ULOG_TYPE_UINT8, quat_reset_counter)    // PX4-specific
-    ,
-    [TOPIC_VEHICLE_ATTITUDE_SETPOINT] =
-        ULOG_FORMAT_NAME(vehicle_attitude_setpoint)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+    ),
+    [TOPIC_VEHICLE_ATTITUDE_SETPOINT] = TOPIC_DEF(
+        vehicle_attitude_setpoint,
         // ULOG_FIELD(ULOG_TYPE_FLOAT, yaw_sp_move_rate)      // PX4-specific
         ULOG_FIELD(ULOG_TYPE_FLOAT "[4]", q_d)
-        ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", thrust_body),
-    [TOPIC_VEHICLE_ANGULAR_VELOCITY] =
-        ULOG_FORMAT_NAME(vehicle_angular_velocity)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", thrust_body)),
+    [TOPIC_VEHICLE_ANGULAR_VELOCITY] = TOPIC_DEF(
+        vehicle_angular_velocity,
         ULOG_FIELD(ULOG_TYPE_UINT64, timestamp_sample)
-        ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", xyz),
-    [TOPIC_VEHICLE_RATES_SETPOINT] =
-        ULOG_FORMAT_NAME(vehicle_rates_setpoint)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", xyz)),
+    [TOPIC_VEHICLE_RATES_SETPOINT] = TOPIC_DEF(
+        vehicle_rates_setpoint,
         ULOG_FIELD(ULOG_TYPE_FLOAT, roll)
         ULOG_FIELD(ULOG_TYPE_FLOAT, pitch)
         ULOG_FIELD(ULOG_TYPE_FLOAT, yaw)
-        ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", thrust_body),
-    [TOPIC_VEHICLE_ACCELERATION] =
-        ULOG_FORMAT_NAME(vehicle_acceleration)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", thrust_body)),
+    [TOPIC_VEHICLE_ACCELERATION] = TOPIC_DEF(
+        vehicle_acceleration,
         ULOG_FIELD(ULOG_TYPE_UINT64, timestamp_sample)
-        ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", xyz),
-    [TOPIC_VEHICLE_THRUST_SETPOINT] =
-        ULOG_FORMAT_NAME(vehicle_thrust_setpoint)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", xyz)),
+    [TOPIC_VEHICLE_THRUST_SETPOINT] = TOPIC_DEF(
+        vehicle_thrust_setpoint,
         ULOG_FIELD(ULOG_TYPE_UINT64, timestamp_sample)
-        ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", xyz),
-    [TOPIC_VEHICLE_TORQUE_SETPOINT] =
-        ULOG_FORMAT_NAME(vehicle_torque_setpoint)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", xyz)),
+    [TOPIC_VEHICLE_TORQUE_SETPOINT] = TOPIC_DEF(
+        vehicle_torque_setpoint,
         ULOG_FIELD(ULOG_TYPE_UINT64, timestamp_sample)
-        ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", xyz),
-    [TOPIC_VEHICLE_LOCAL_POSITION] =
-        ULOG_FORMAT_NAME(vehicle_local_position)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", xyz)),
+    [TOPIC_VEHICLE_LOCAL_POSITION] = TOPIC_DEF(
+        vehicle_local_position,
         ULOG_FIELD(ULOG_TYPE_UINT64, timestamp_sample)
         ULOG_FIELD(ULOG_TYPE_BOOL, xy_global)
         ULOG_FIELD(ULOG_TYPE_BOOL, z_global)
@@ -173,10 +169,9 @@ static const char *const TOPIC_FORMATS[TOPIC_COUNT] = {
         ULOG_FIELD(ULOG_TYPE_FLOAT, evv)
         ULOG_FIELD(ULOG_TYPE_FLOAT, dist_bottom)
         ULOG_FIELD(ULOG_TYPE_BOOL, dist_bottom_valid)
-        ULOG_FIELD(ULOG_TYPE_BOOL, dead_reckoning),
-    [TOPIC_VEHICLE_LOCAL_POSITION_SETPOINT] =
-        ULOG_FORMAT_NAME(vehicle_local_position_setpoint)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_BOOL, dead_reckoning)),
+    [TOPIC_VEHICLE_LOCAL_POSITION_SETPOINT] = TOPIC_DEF(
+        vehicle_local_position_setpoint,
         ULOG_FIELD(ULOG_TYPE_FLOAT, x)
         ULOG_FIELD(ULOG_TYPE_FLOAT, y)
         ULOG_FIELD(ULOG_TYPE_FLOAT, z)
@@ -186,19 +181,17 @@ static const char *const TOPIC_FORMATS[TOPIC_COUNT] = {
         ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", acceleration)
         ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", thrust)
         ULOG_FIELD(ULOG_TYPE_FLOAT, yaw)
-        ULOG_FIELD(ULOG_TYPE_FLOAT, yawspeed),
-    [TOPIC_TRAJECTORY_SETPOINT] =
-        ULOG_FORMAT_NAME(trajectory_setpoint)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_FLOAT, yawspeed)),
+    [TOPIC_TRAJECTORY_SETPOINT] = TOPIC_DEF(
+        trajectory_setpoint,
         ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", position)
         ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", velocity)
         ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", acceleration)
         ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", jerk)
         ULOG_FIELD(ULOG_TYPE_FLOAT, yaw)
-        ULOG_FIELD(ULOG_TYPE_FLOAT, yawspeed),
-    [TOPIC_VEHICLE_GLOBAL_POSITION] =
-        ULOG_FORMAT_NAME(vehicle_global_position)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_FLOAT, yawspeed)),
+    [TOPIC_VEHICLE_GLOBAL_POSITION] = TOPIC_DEF(
+        vehicle_global_position,
         ULOG_FIELD(ULOG_TYPE_UINT64, timestamp_sample)
         ULOG_FIELD(ULOG_TYPE_DOUBLE, lat)
         ULOG_FIELD(ULOG_TYPE_DOUBLE, lon)
@@ -210,36 +203,31 @@ static const char *const TOPIC_FORMATS[TOPIC_COUNT] = {
         ULOG_FIELD(ULOG_TYPE_FLOAT, epv)
         ULOG_FIELD(ULOG_TYPE_FLOAT, terrain_alt)
         ULOG_FIELD(ULOG_TYPE_BOOL, terrain_alt_valid)
-        ULOG_FIELD(ULOG_TYPE_BOOL, dead_reckoning),
-    [TOPIC_ESTIMATOR_SENSOR_BIAS] =
-        ULOG_FORMAT_NAME(estimator_sensor_bias)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_BOOL, dead_reckoning)),
+    [TOPIC_ESTIMATOR_SENSOR_BIAS] = TOPIC_DEF(
+        estimator_sensor_bias,
         ULOG_FIELD(ULOG_TYPE_UINT64, timestamp_sample)
         ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", gyro_bias)
         ULOG_FIELD(ULOG_TYPE_BOOL, gyro_bias_valid)
         ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", accel_bias)
         ULOG_FIELD(ULOG_TYPE_BOOL, accel_bias_valid)
         ULOG_FIELD(ULOG_TYPE_FLOAT "[3]", mag_bias)
-        ULOG_FIELD(ULOG_TYPE_BOOL, mag_bias_valid),
-    [TOPIC_ACTUATOR_OUTPUTS] =
-        ULOG_FORMAT_NAME(actuator_outputs)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_BOOL, mag_bias_valid)),
+    [TOPIC_ACTUATOR_OUTPUTS] = TOPIC_DEF(
+        actuator_outputs,
         ULOG_FIELD(ULOG_TYPE_UINT32, noutputs)
-        ULOG_FIELD(ULOG_TYPE_FLOAT "[16]", output),
-    [TOPIC_ACTUATOR_MOTORS] =
-        ULOG_FORMAT_NAME(actuator_motors)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_FLOAT "[16]", output)),
+    [TOPIC_ACTUATOR_MOTORS] = TOPIC_DEF(
+        actuator_motors,
         ULOG_FIELD(ULOG_TYPE_UINT64, timestamp_sample)
         // ULOG_FIELD(ULOG_TYPE_UINT16, reversible_flags)     // PX4-specific
-        ULOG_FIELD(ULOG_TYPE_FLOAT "[12]", control),
-    [TOPIC_ACTUATOR_SERVOS] =
-        ULOG_FORMAT_NAME(actuator_servos)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_FLOAT "[12]", control)),
+    [TOPIC_ACTUATOR_SERVOS] = TOPIC_DEF(
+        actuator_servos,
         ULOG_FIELD(ULOG_TYPE_UINT64, timestamp_sample)
-        ULOG_FIELD(ULOG_TYPE_FLOAT "[15]", control),
-    [TOPIC_ESC_REPORT] =
-        ULOG_FORMAT_NAME(esc_report)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_FLOAT "[15]", control)),
+    [TOPIC_ESC_REPORT] = TOPIC_DEF(
+        esc_report,
         ULOG_FIELD(ULOG_TYPE_UINT32, esc_errorcount)
         ULOG_FIELD(ULOG_TYPE_INT32, esc_rpm)
         ULOG_FIELD(ULOG_TYPE_FLOAT, esc_voltage)
@@ -249,19 +237,17 @@ static const char *const TOPIC_FORMATS[TOPIC_COUNT] = {
         // ULOG_FIELD(ULOG_TYPE_UINT8, esc_state)             // PX4-specific
         // ULOG_FIELD(ULOG_TYPE_UINT8, actuator_function)     // PX4-specific
         ULOG_FIELD(ULOG_TYPE_UINT16, failures)
-        ULOG_FIELD(ULOG_TYPE_INT8, esc_power),
-    [TOPIC_ESC_STATUS] =
-        ULOG_FORMAT_NAME(esc_status)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_INT8, esc_power)),
+    [TOPIC_ESC_STATUS] = TOPIC_DEF(
+        esc_status,
         // ULOG_FIELD(ULOG_TYPE_UINT16, counter)              // PX4-specific
         ULOG_FIELD(ULOG_TYPE_UINT8, esc_count)
         // ULOG_FIELD(ULOG_TYPE_UINT8, esc_connectiontype)    // PX4-specific
         ULOG_FIELD(ULOG_TYPE_UINT16, esc_online_flags)
         ULOG_FIELD(ULOG_TYPE_UINT16, esc_armed_flags)
-        ULOG_FIELD("esc_report[12]", esc),
-    [TOPIC_BATTERY_STATUS] =
-        ULOG_FORMAT_NAME(battery_status)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD("esc_report[12]", esc)),
+    [TOPIC_BATTERY_STATUS] = TOPIC_DEF(
+        battery_status,
         ULOG_FIELD(ULOG_TYPE_BOOL, connected)
         ULOG_FIELD(ULOG_TYPE_FLOAT, voltage_v)
         ULOG_FIELD(ULOG_TYPE_FLOAT, current_a)
@@ -272,10 +258,9 @@ static const char *const TOPIC_FORMATS[TOPIC_COUNT] = {
         ULOG_FIELD(ULOG_TYPE_FLOAT, temperature)
         ULOG_FIELD(ULOG_TYPE_UINT8, cell_count)
         ULOG_FIELD(ULOG_TYPE_UINT16, faults)
-        ULOG_FIELD(ULOG_TYPE_UINT8, warning),
-    [TOPIC_VEHICLE_STATUS] =
-        ULOG_FORMAT_NAME(vehicle_status)
-        ULOG_FIELD(ULOG_TYPE_UINT64, timestamp)
+        ULOG_FIELD(ULOG_TYPE_UINT8, warning)),
+    [TOPIC_VEHICLE_STATUS] = TOPIC_DEF(
+        vehicle_status,
         ULOG_FIELD(ULOG_TYPE_UINT64, armed_time)
         ULOG_FIELD(ULOG_TYPE_UINT64, takeoff_time)
         ULOG_FIELD(ULOG_TYPE_UINT8, arming_state)
@@ -286,7 +271,7 @@ static const char *const TOPIC_FORMATS[TOPIC_COUNT] = {
         // ULOG_FIELD(ULOG_TYPE_BOOL, rc_signal_lost)             // PX4-specific
         // ULOG_FIELD(ULOG_TYPE_BOOL, data_link_lost)             // PX4-specific
         // ULOG_FIELD(ULOG_TYPE_BOOL, gcs_connection_lost)        // PX4-specific
-    ,
+    ),
 };
 // clang-format on
 
@@ -331,7 +316,7 @@ enum uls_status px4_log_topics_write_preamble(const struct ulog_writer *writer,
         status = write_string_info(writer, "ver_sw", ULYSSES_VERSION_GIT_HASH);
     }
     for (uint32_t i = 0; i < TOPIC_COUNT && status == ULS_STATUS_OK; i++) {
-        status = ulog_write_format(writer, TOPIC_FORMATS[i]);
+        status = ulog_write_format(writer, TOPICS[i].format);
     }
 
     return status;
@@ -347,7 +332,7 @@ static inline void assert_topic_arguments(const px4_log_t *log, const void *samp
 static inline enum uls_status write_topic(px4_log_t *log, enum px4_log_topic topic,
                                           uint8_t multi_id, const uint8_t *payload, uint32_t length)
 {
-    return px4_log_core_write_data(log, topic, multi_id, TOPIC_FORMATS[topic], payload, length);
+    return px4_log_core_write_data(log, topic, multi_id, TOPICS[topic].name, payload, length);
 }
 
 enum uls_status px4_log_sensor_combined(px4_log_t *log, uint64_t timestamp_us,

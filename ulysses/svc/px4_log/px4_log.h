@@ -16,12 +16,12 @@ struct px4_log_storage_ops {
     enum uls_status (*open_next)(void *context);
     enum uls_status (*write)(void *context, const uint8_t *data, uint32_t length);
     enum uls_status (*sync)(void *context);
-    enum uls_status (*close)(void *context);
+    enum uls_status (*close)(void *context); ///< Syncs and closes the active log file
 };
 
 /** @brief Configuration for px4_log initialization */
 struct px4_log_config {
-    const char *hardware_version; ///< Non-empty hardware version string emitted as ver_hw
+    const char *hardware_version; ///< Non-empty ver_hw string (must outlive the instance)
     uint32_t sync_interval_ms;    ///< Periodic sync interval in ms (must be > 0)
 };
 
@@ -58,7 +58,7 @@ void px4_log_core_init(px4_log_t *log, const struct px4_log_config *config,
 
 /** @brief Lazily subscribes (topic, multi_id) if needed and writes a ULog 'D' data record */
 enum uls_status px4_log_core_write_data(px4_log_t *log, uint8_t topic, uint8_t multi_id,
-                                        const char *topic_format, const uint8_t *payload,
+                                        const char *topic_name, const uint8_t *payload,
                                         uint32_t length);
 
 /** @brief Writes the ULog header, info records, and all topic format definitions */
