@@ -19,6 +19,11 @@
 #include "ulysses/io/board_cm4.h"
 #include "ulysses/lib/assert.h"
 
+#ifdef ULYSSES_DEBUG_LOG_ENABLE
+#include "SEGGER_RTT_Conf.h"
+#include "log/log_rtt.h"
+#endif
+
 static struct io_uart_stm32_data RADIO_RFD_DATA;
 static const struct io_uart_stm32_config RADIO_RFD_CONFIG = {
     .hw_handle = &huart1,
@@ -155,6 +160,11 @@ static io_gpio_dev_t STATUS_LED_ORANGE;
 
 void io_board_init_cm4(struct io_board_devices_cm4 *devices)
 {
+#ifdef ULYSSES_DEBUG_LOG_ENABLE
+    io_log_set_channel(RTT_CHANNEL_CM4);
+    log_set_handler(io_log_handler);
+#endif
+
     ULYSSES_ASSERT(devices != NULL, "CM4 board devices must be non NULL");
 
     io_uart_stm32_init(&RADIO_RFD, &RADIO_RFD_CONFIG, &RADIO_RFD_DATA);

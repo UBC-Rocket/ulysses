@@ -46,3 +46,7 @@ elseif(ULYSSES_BUILD_CONTEXT STREQUAL "CM4")
             board/board_cm4.c
     )
 endif()
+
+if(ULYSSES_DEBUG_LOG_ENABLE)
+    add_subdirectory(log)
+endif()
