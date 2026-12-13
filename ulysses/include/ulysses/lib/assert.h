@@ -16,11 +16,11 @@
 
 #else
 
-// The `0 && (cond)` statement avoids unused variable
+// The `0 && ...` statement avoids unused variable
 // diagnostics from the compiler
-#define ULYSSES_ASSERT(cond, message) \
-    do {                              \
-        (void)(0 && (cond));          \
+#define ULYSSES_ASSERT(cond, message)     \
+    do {                                  \
+        (void)(0 && (cond) && (message)); \
     } while (0)
 
 #endif
