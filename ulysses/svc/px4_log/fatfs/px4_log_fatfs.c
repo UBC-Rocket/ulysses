@@ -145,6 +145,7 @@ static enum uls_status fatfs_open_next(void *context)
     }
 
     if (status == ULS_STATUS_OK) {
+        // Mark mounted before f_mount() so cleanup unmounts and frees the sync object on failure.
         mounted = true;
         FRESULT result = f_mount(&SDFatFS, SDPath, 1);
         if (result != FR_OK) {

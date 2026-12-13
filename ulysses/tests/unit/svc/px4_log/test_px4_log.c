@@ -1,8 +1,8 @@
 #include "unity.h"
 
+#include <ctype.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "ulysses/lib/buffer.h"
@@ -39,7 +39,10 @@ struct mock_storage {
     uint32_t close_count;
     struct mock_write_call writes[MAX_WRITE_CALLS];
 
+    enum uls_status open_error;
     enum uls_status write_error;
+    enum uls_status sync_error;
+    enum uls_status close_error;
     uint32_t fail_write_on_call; // 1-based call index; 0 disables
 };
 
@@ -47,6 +50,9 @@ static enum uls_status mock_open_next(void *context)
 {
     struct mock_storage *storage = context;
     storage->open_count++;
+    if (storage->open_error != ULS_STATUS_OK) {
+        return storage->open_error;
+    }
     storage->size = 0;
     storage->write_count = 0;
     storage->sync_count = 0;
@@ -79,14 +85,14 @@ static enum uls_status mock_sync(void *context)
 {
     struct mock_storage *storage = context;
     storage->sync_count++;
-    return ULS_STATUS_OK;
+    return storage->sync_error;
 }
 
 static enum uls_status mock_close(void *context)
 {
     struct mock_storage *storage = context;
     storage->close_count++;
-    return ULS_STATUS_OK;
+    return storage->close_error;
 }
 
 static const struct px4_log_storage_ops mock_ops = {
@@ -124,12 +130,17 @@ struct parsed_data {
 };
 
 struct parsed_ulog {
+    uint64_t start_timestamp_us;
+    uint32_t flag_bits_count;
+    uint32_t info_count;
     uint32_t format_count;
     struct parsed_format formats[MAX_FORMATS];
     uint32_t subscription_count;
     struct parsed_subscription subscriptions[MAX_SUBSCRIPTIONS];
     uint32_t data_count;
     struct parsed_data data[MAX_DATA_RECORDS];
+    uint32_t event_count;
+    uint32_t dropout_count;
     uint32_t sync_marker_count;
 };
 
@@ -198,7 +209,15 @@ static void parse_format_record(const struct parsed_ulog *parsed, const uint8_t 
         uint32_t element_size = resolve_type_size(parsed, p, base_length);
         TEST_ASSERT_TRUE(element_size > 0);
 
-        uint32_t count = left_bracket != NULL ? strtoul(left_bracket + 1, NULL, 10) : 1;
+        uint32_t count = 1;
+        if (left_bracket != NULL) {
+            TEST_ASSERT_TRUE(left_bracket + 2 < space && space[-1] == ']');
+            count = 0;
+            for (const char *c = left_bracket + 1; c < space - 1; c++) {
+                TEST_ASSERT_TRUE(isdigit((unsigned char)*c));
+                count = count * 10 + (uint32_t)(*c - '0');
+            }
+        }
         TEST_ASSERT_TRUE(count > 0);
 
         total_size += element_size * count;
@@ -208,10 +227,31 @@ static void parse_format_record(const struct parsed_ulog *parsed, const uint8_t 
     out->payload_size = total_size;
 }
 
+static void parse_subscription_record(const uint8_t *payload, uint16_t length,
+                                      struct parsed_ulog *out)
+{
+    TEST_ASSERT_TRUE(length > 3);
+    TEST_ASSERT_TRUE(out->subscription_count < MAX_SUBSCRIPTIONS);
+
+    struct parsed_subscription *subscription = &out->subscriptions[out->subscription_count++];
+    subscription->multi_id = payload[0];
+    subscription->message_id = buffer_read_uint16_le(payload + 1);
+
+    uint32_t name_length = length - 3;
+    TEST_ASSERT_TRUE(name_length < sizeof(subscription->name));
+    memcpy(subscription->name, payload + 3, name_length);
+    subscription->name[name_length] = '\0';
+}
+
 static void parse_ulog_stream(const uint8_t *buffer, uint32_t size, struct parsed_ulog *out)
 {
+    static const uint8_t header_magic[8] = {'U', 'L', 'o', 'g', 0x01, 0x12, 0x35, 0x01};
+    static const uint8_t sync_magic[8] = {0x2F, 0x73, 0x13, 0x20, 0x25, 0x0C, 0xBB, 0x12};
+
     memset(out, 0, sizeof(*out));
     TEST_ASSERT_TRUE(size >= 16);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(header_magic, buffer, sizeof(header_magic));
+    out->start_timestamp_us = buffer_read_uint64_le(buffer + 8);
 
     uint32_t position = 16;
     while (position < size) {
@@ -222,37 +262,49 @@ static void parse_ulog_stream(const uint8_t *buffer, uint32_t size, struct parse
         TEST_ASSERT_TRUE(position + message_size <= size);
         const uint8_t *payload = buffer + position;
 
-        if (message_type == 'F') {
+        switch (message_type) {
+        case 'B':
+            TEST_ASSERT_EQUAL_UINT16(40, message_size);
+            out->flag_bits_count++;
+            break;
+        case 'I':
+            TEST_ASSERT_TRUE(message_size >= 1);
+            out->info_count++;
+            break;
+        case 'F':
             TEST_ASSERT_TRUE(out->format_count < MAX_FORMATS);
             parse_format_record(out, payload, message_size, &out->formats[out->format_count]);
             out->format_count++;
-        } else if (message_type == 'A') {
-            TEST_ASSERT_TRUE(message_size > 3);
-            TEST_ASSERT_TRUE(out->subscription_count < MAX_SUBSCRIPTIONS);
-            struct parsed_subscription *subscription =
-                &out->subscriptions[out->subscription_count++];
-            subscription->multi_id = payload[0];
-            subscription->message_id = buffer_read_uint16_le(payload + 1);
-            uint32_t name_length = message_size - 3;
-            TEST_ASSERT_TRUE(name_length < sizeof(subscription->name));
-            memcpy(subscription->name, payload + 3, name_length);
-            subscription->name[name_length] = '\0';
-        } else if (message_type == 'D') {
+            break;
+        case 'A':
+            parse_subscription_record(payload, message_size, out);
+            break;
+        case 'D':
             TEST_ASSERT_TRUE(message_size >= 2);
-            if (out->data_count < MAX_DATA_RECORDS) {
+            TEST_ASSERT_TRUE(out->data_count < MAX_DATA_RECORDS);
+            {
                 struct parsed_data *record = &out->data[out->data_count++];
                 record->message_id = buffer_read_uint16_le(payload);
                 record->payload = payload + 2;
                 record->length = message_size - 2;
             }
-        } else if (message_type == 'S') {
-            static const uint8_t sync_magic[8] = {0x2F, 0x73, 0x13, 0x20, 0x25, 0x0C, 0xBB, 0x12};
+            break;
+        case 'L':
+            TEST_ASSERT_TRUE(message_size >= 9);
+            out->event_count++;
+            break;
+        case 'O':
+            TEST_ASSERT_EQUAL_UINT16(2, message_size);
+            out->dropout_count++;
+            break;
+        case 'S':
             TEST_ASSERT_EQUAL_UINT16(sizeof(sync_magic), message_size);
             TEST_ASSERT_EQUAL_UINT8_ARRAY(sync_magic, payload, sizeof(sync_magic));
             out->sync_marker_count++;
-        } else if (message_type != 'B' && message_type != 'I' && message_type != 'L' &&
-                   message_type != 'O') {
+            break;
+        default:
             TEST_FAIL_MESSAGE("unexpected ULog record type");
+            break;
         }
 
         position += message_size;
@@ -366,6 +418,9 @@ void test_topic_schemas_and_lazy_subscriptions(void)
     struct parsed_ulog parsed;
     parse_ulog_stream(storage.bytes, storage.size, &parsed);
 
+    TEST_ASSERT_TRUE(parsed.start_timestamp_us == 1000000);
+    TEST_ASSERT_EQUAL_UINT32(1, parsed.flag_bits_count);
+    TEST_ASSERT_EQUAL_UINT32(3, parsed.info_count);
     TEST_ASSERT_EQUAL_UINT32(26, parsed.format_count);
     TEST_ASSERT_EQUAL_UINT32(26, parsed.subscription_count);
     TEST_ASSERT_EQUAL_UINT32(27, parsed.data_count);
@@ -439,6 +494,7 @@ void test_buffer_flushing_and_sector_sync(void)
 
     struct parsed_ulog parsed;
     parse_ulog_stream(storage.bytes, storage.size, &parsed);
+    TEST_ASSERT_EQUAL_UINT32(1, parsed.dropout_count);
     TEST_ASSERT_EQUAL_UINT32(1, parsed.sync_marker_count);
     TEST_ASSERT_EQUAL_UINT32(120, parsed.data_count);
     for (uint32_t i = 0; i < 120; i++) {
@@ -457,7 +513,9 @@ void test_periodic_sync(void)
     const struct px4_log_vehicle_acceleration sample = {0};
 
     fake_now_us = 1400000;
-    TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_vehicle_acceleration(&log, fake_now_us, &sample));
+    do {
+        TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_vehicle_acceleration(&log, fake_now_us, &sample));
+    } while (log.buffer_used % PX4_LOG_SECTOR_SIZE > PX4_LOG_SECTOR_SIZE / 2);
     TEST_ASSERT_EQUAL_UINT32(0, storage.sync_count);
 
     fake_now_us = 1500000;
@@ -468,11 +526,18 @@ void test_periodic_sync(void)
     TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_vehicle_acceleration(&log, fake_now_us, &sample));
     TEST_ASSERT_EQUAL_UINT32(1, storage.sync_count);
 
+    // Next periodic sync with less than one sector buffered must sync without calling write().
+    uint32_t writes_before_no_flush_sync = storage.write_count;
+    fake_now_us = 2000000;
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_vehicle_acceleration(&log, fake_now_us, &sample));
+    TEST_ASSERT_EQUAL_UINT32(2, storage.sync_count);
+    TEST_ASSERT_EQUAL_UINT32(writes_before_no_flush_sync, storage.write_count);
+
     TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_stop(&log));
 
     struct parsed_ulog parsed;
     parse_ulog_stream(storage.bytes, storage.size, &parsed);
-    TEST_ASSERT_EQUAL_UINT32(1, parsed.sync_marker_count);
+    TEST_ASSERT_EQUAL_UINT32(2, parsed.sync_marker_count);
 }
 
 void test_fault_latch_and_recovery(void)
@@ -508,7 +573,9 @@ void test_fault_latch_and_recovery(void)
     TEST_ASSERT_EQUAL(ULS_STATUS_BUSY, px4_log_start(&log));
 
     storage.fail_write_on_call = 0;
+    uint32_t writes_before_stop = storage.write_count;
     TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_stop(&log));
+    TEST_ASSERT_EQUAL_UINT32(writes_before_stop, storage.write_count);
 
     TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_start(&log));
     TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_vehicle_acceleration(&log, fake_now_us, &sample));
@@ -521,6 +588,103 @@ void test_fault_latch_and_recovery(void)
     TEST_ASSERT_EQUAL_UINT32(1, parsed.data_count);
 }
 
+void test_events_and_subscription_limit(void)
+{
+    px4_log_t log;
+    struct mock_storage storage;
+    init_logger(&log, &storage, 60000);
+
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_start(&log));
+
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_event(&log, 1000100, ULOG_LOG_LEVEL_INFO, "armed"));
+    TEST_ASSERT_EQUAL(ULS_STATUS_INVALID_INPUT,
+                      px4_log_event(&log, 1000200, (enum ulog_log_level)'9', "bad level"));
+
+    const struct px4_log_sensor_accel sample = {0};
+    for (uint8_t i = 0; i < PX4_LOG_MAX_SUBSCRIPTIONS; i++) {
+        TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_sensor_accel(&log, i, 1001000 + i, &sample));
+    }
+
+    // Exceeding the subscription table must fail without faulting active subscriptions.
+    TEST_ASSERT_EQUAL(ULS_STATUS_NO_SPACE,
+                      px4_log_sensor_accel(&log, PX4_LOG_MAX_SUBSCRIPTIONS, 1002000, &sample));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_sensor_accel(&log, 0, 1002001, &sample));
+
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_stop(&log));
+
+    struct parsed_ulog parsed;
+    parse_ulog_stream(storage.bytes, storage.size, &parsed);
+    TEST_ASSERT_EQUAL_UINT32(1, parsed.event_count);
+    TEST_ASSERT_EQUAL_UINT32(PX4_LOG_MAX_SUBSCRIPTIONS, parsed.subscription_count);
+    TEST_ASSERT_EQUAL_UINT32(PX4_LOG_MAX_SUBSCRIPTIONS + 1, parsed.data_count);
+}
+
+void test_start_sync_and_stop_errors(void)
+{
+    px4_log_t log;
+    struct mock_storage storage;
+    init_logger(&log, &storage, 500);
+
+    // open_next failure stays IDLE without calling close.
+    storage.open_error = ULS_STATUS_NOT_READY;
+    TEST_ASSERT_EQUAL(ULS_STATUS_NOT_READY, px4_log_start(&log));
+    TEST_ASSERT_EQUAL_UINT32(0, storage.close_count);
+    TEST_ASSERT_EQUAL(PX4_LOG_STATE_IDLE, log.state);
+    TEST_ASSERT_EQUAL(ULS_STATUS_NOT_READY, px4_log_dropout(&log, 1));
+
+    // Preamble write failure closes the opened file and resets to IDLE.
+    char long_hw[PX4_LOG_BUFFER_SIZE];
+    memset(long_hw, 'A', sizeof(long_hw) - 1);
+    long_hw[sizeof(long_hw) - 1] = '\0';
+    struct px4_log_config long_config = {.hardware_version = long_hw, .sync_interval_ms = 500};
+    memset(&storage, 0, sizeof(storage));
+    px4_log_core_init(&log, &long_config, &mock_ops, &storage);
+    storage.write_error = ULS_STATUS_NO_SPACE;
+    storage.fail_write_on_call = 1;
+    TEST_ASSERT_EQUAL(ULS_STATUS_NO_SPACE, px4_log_start(&log));
+    TEST_ASSERT_EQUAL_UINT32(1, storage.write_count);
+    TEST_ASSERT_EQUAL_UINT32(1, storage.close_count);
+    TEST_ASSERT_EQUAL(PX4_LOG_STATE_IDLE, log.state);
+    TEST_ASSERT_EQUAL_UINT32(0, log.buffer_used);
+    storage.fail_write_on_call = 0;
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_start(&log));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_stop(&log));
+
+    // sync failure latches FAULT until px4_log_stop(), which skips final flush and recovers.
+    init_logger(&log, &storage, 500);
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_start(&log));
+    storage.sync_error = ULS_STATUS_TIMEOUT;
+    fake_now_us += 500000;
+    TEST_ASSERT_EQUAL(ULS_STATUS_TIMEOUT, px4_log_dropout(&log, 10));
+    TEST_ASSERT_EQUAL_UINT32(1, storage.sync_count);
+    TEST_ASSERT_EQUAL(ULS_STATUS_ERROR, px4_log_dropout(&log, 10));
+    uint32_t writes_before_stop = storage.write_count;
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_stop(&log));
+    TEST_ASSERT_EQUAL_UINT32(writes_before_stop, storage.write_count);
+    TEST_ASSERT_EQUAL(PX4_LOG_STATE_IDLE, log.state);
+    storage.sync_error = ULS_STATUS_OK;
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_start(&log));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_stop(&log));
+
+    // px4_log_stop() returns the first error when both final write and close fail, and resets.
+    init_logger(&log, &storage, 60000);
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_start(&log));
+    storage.write_error = ULS_STATUS_NO_SPACE;
+    storage.fail_write_on_call = storage.write_count + 1;
+    storage.close_error = ULS_STATUS_ERROR;
+    TEST_ASSERT_EQUAL(ULS_STATUS_NO_SPACE, px4_log_stop(&log));
+    TEST_ASSERT_EQUAL_UINT32(1, storage.close_count);
+
+    // px4_log_stop() propagates close error when flush succeeds, and resets to IDLE.
+    storage.fail_write_on_call = 0;
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_start(&log));
+    TEST_ASSERT_EQUAL(ULS_STATUS_ERROR, px4_log_stop(&log));
+    TEST_ASSERT_EQUAL_UINT32(2, storage.close_count);
+    storage.close_error = ULS_STATUS_OK;
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_start(&log));
+    TEST_ASSERT_EQUAL(ULS_STATUS_OK, px4_log_stop(&log));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -529,6 +693,8 @@ int main(void)
     RUN_TEST(test_buffer_flushing_and_sector_sync);
     RUN_TEST(test_periodic_sync);
     RUN_TEST(test_fault_latch_and_recovery);
+    RUN_TEST(test_events_and_subscription_limit);
+    RUN_TEST(test_start_sync_and_stop_errors);
 
     return UNITY_END();
 }
