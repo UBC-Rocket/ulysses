@@ -11,7 +11,7 @@ target_link_libraries(ulysses_svc
 if(NOT ULYSSES_BUILD_NATIVE)
     target_link_libraries(ulysses_svc
         PRIVATE
-            stm32cubemx # Needed for FreeRTOS and lidar driver
+            stm32cubemx
     )
 endif()
 
