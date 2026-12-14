@@ -11,18 +11,11 @@ set(ULYSSES_PROJECT_INCLUDE_DIR "${ULYSSES_INCLUDE_DIR}/ulysses")
 set(ULYSSES_GENERATED_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/include")
 set(ULYSSES_VERSION_HEADER "${ULYSSES_GENERATED_INCLUDE_DIR}/ulysses/version.h")
 
-set(ULYSSES_VERSION_COMMAND
-    "${CMAKE_COMMAND}"
-        "-DREPO_ROOT=${ULYSSES_REPO_ROOT}"
-        "-DOUTPUT_FILE=${ULYSSES_VERSION_HEADER}"
-        -P "${CMAKE_CURRENT_LIST_DIR}/version_header.cmake"
-)
-
-execute_process(COMMAND ${ULYSSES_VERSION_COMMAND})
-
 add_custom_target(ulysses_version ALL
     BYPRODUCTS "${ULYSSES_VERSION_HEADER}"
-    COMMAND ${ULYSSES_VERSION_COMMAND}
+    COMMAND "${CMAKE_COMMAND}"
+        "-DOUTPUT_FILE=${ULYSSES_VERSION_HEADER}"
+        -P "${CMAKE_CURRENT_LIST_DIR}/version_header.cmake"
     COMMENT "Updating Ulysses software version header"
 )
 
