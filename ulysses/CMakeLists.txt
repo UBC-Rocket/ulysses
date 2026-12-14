@@ -15,7 +15,7 @@ add_custom_target(ulysses_version ALL
     BYPRODUCTS "${ULYSSES_VERSION_HEADER}"
     COMMAND "${CMAKE_COMMAND}"
         "-DOUTPUT_FILE=${ULYSSES_VERSION_HEADER}"
-        -P "${CMAKE_CURRENT_LIST_DIR}/version_header.cmake"
+        -P "${CMAKE_CURRENT_LIST_DIR}/VersionHeader.cmake"
     COMMENT "Updating Ulysses software version header"
 )
 
