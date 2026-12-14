@@ -1,31 +1,37 @@
-if(ULYSSES_BUILD_NATIVE)
-    add_library(ulysses_px4_log_core STATIC
+add_library(ulysses_px4_log STATIC)
+
+target_sources(ulysses_px4_log
+    PRIVATE
         px4_log.c
         px4_log_topics.c
-    )
+)
 
-    target_link_libraries(ulysses_px4_log_core
-        PRIVATE
-            ulysses_layer_interface
-        PUBLIC
-            ulysses_lib
-    )
+target_link_libraries(ulysses_px4_log
+    PRIVATE
+        ulysses_layer_interface
+    PUBLIC
+        ulysses_lib
+)
 
-    target_include_directories(ulysses_px4_log_core
-        PUBLIC
-            "${CMAKE_CURRENT_LIST_DIR}/.."
-    )
-else()
-    target_sources(ulysses_svc
+# TODO: remove when cmake is refactored
+target_include_directories(ulysses_px4_log
+    PRIVATE
+        "${CMAKE_CURRENT_LIST_DIR}/.."
+)
+
+if(NOT ULYSSES_BUILD_NATIVE)
+    target_sources(ulysses_px4_log
         PRIVATE
-            px4_log.c
-            px4_log_topics.c
             fatfs/px4_log_fatfs.c
     )
 
-    # FatFs and SD BSP headers, only in the CM4's CubeMX project
-    target_link_libraries(ulysses_svc
+    target_link_libraries(ulysses_px4_log
         PRIVATE
             stm32cubemx
+    )
+
+    target_link_libraries(ulysses_svc
+        PRIVATE
+            ulysses_px4_log
     )
 endif()
