@@ -51,7 +51,7 @@ struct topic_def {
         .format = ULOG_FORMAT_NAME(topic_name) ULOG_FIELD(ULOG_TYPE_UINT64, timestamp) fields, \
     }
 
-// clang-format off
+// clang-format off: it doesn't like macros
 static const struct topic_def TOPICS[TOPIC_COUNT] = {
     [TOPIC_SENSOR_COMBINED] = TOPIC_DEF(
         sensor_combined,
