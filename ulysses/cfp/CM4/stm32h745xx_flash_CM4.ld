@@ -38,10 +38,12 @@ ENTRY(Reset_Handler)
 /* Specify the memory areas */
 MEMORY
 {
-  FLASH (rx) : ORIGIN = 0x08100000, LENGTH = 1024K
-  RAM (xrw)  : ORIGIN = 0x10000000, LENGTH = 288K
-  SRAM4(xrw) : ORIGIN = 0x38000000, LENGTH = 56K
-  RTT (rw)   : ORIGIN = 0x3800E000, LENGTH = 8K /* Place in the top portion of SRAM4 */
+  FLASH (rx)   : ORIGIN = 0x08100000, LENGTH = 1024K
+  RAM (xrw)    : ORIGIN = 0x10000000, LENGTH = 288K
+  SRAM4(xrw)   : ORIGIN = 0x38000000, LENGTH = 56K
+  RTT_CB  (rw) : ORIGIN = 0x3800E000, LENGTH = 128 /* RTT control block */
+  RTT_CM7 (rw) : ORIGIN = 0x3800E080, LENGTH = 2K + 16 /* RTT up and down buffers */
+  RTT_CM4 (rw) : ORIGIN = 0x3800E890, LENGTH = 2K + 16 /* RTT up and down buffers */
 }
 /* Highest address of the user mode stack */
 _estack = 0x10048000;    /* end of RAM */
@@ -210,11 +212,20 @@ SECTIONS
     . = ALIGN(8);
   } >RAM
 
-  .rtt ORIGIN(RTT) (NOLOAD) :
+  .rtt.cb ORIGIN(RTT_CB) (NOLOAD) :
   {
     KEEP(*(.rtt.cb))
-    KEEP(*(.rtt.buffers))
-  } >RTT
+  } >RTT_CB
+
+  .rtt.cm7 ORIGIN(RTT_CM7) (NOLOAD) :
+  {
+    KEEP(*(.rtt.cm7))
+  } >RTT_CM7
+
+  .rtt.cm4 ORIGIN(RTT_CM4) (NOLOAD) :
+  {
+    KEEP(*(.rtt.cm4))
+  } >RTT_CM4
 
   /* Remove information from the standard libraries */
   /DISCARD/ :
