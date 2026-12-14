@@ -14,10 +14,12 @@
 #include "i2c/stm32/i2c_stm32.h"
 #include "pwm/stm32/pwm_stm32.h"
 #include "spi/stm32/spi_stm32.h"
+#include "timer/timer.h"
 #include "uart/stm32/uart_stm32.h"
 
 #include "ulysses/io/board_cm7.h"
 #include "ulysses/lib/assert.h"
+#include "ulysses/lib/timestamp.h"
 
 static const struct io_spi_stm32_config IMU1_CONFIG = {
     .hw_handle = &hspi1,
@@ -121,9 +123,22 @@ static const struct io_gpio_stm32_config GATE_DRIVER2_ENABLE_CONFIG = {
 };
 static io_gpio_dev_t GATE_DRIVER2_ENABLE;
 
+static const struct io_timer_stm32_config TIMESTAMP_TIMER_CONFIG = {
+    .hw_handle = &htim5,
+};
+static io_timer_t TIMESTAMP_TIMER;
+
+static uint64_t board_timestamp_now_us(void)
+{
+    return io_timer_now_us(&TIMESTAMP_TIMER);
+}
+
 void io_board_init_cm7(struct io_board_devices_cm7 *devices)
 {
     ULYSSES_ASSERT(devices != NULL, "CM7 board devices must be non NULL");
+
+    io_timer_stm32_init(&TIMESTAMP_TIMER, &TIMESTAMP_TIMER_CONFIG);
+    timestamp_set_source(board_timestamp_now_us);
 
     io_spi_stm32_init(&IMU1, &IMU1_CONFIG);
     devices->imu1 = &IMU1;
