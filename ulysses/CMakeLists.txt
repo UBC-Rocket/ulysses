@@ -63,13 +63,8 @@ target_compile_features(ulysses_layer_interface
 set(ULYSSES_CODEGEN_TOOLS_DIR "${ULYSSES_REPO_ROOT}/tools/codegen")
 
 add_subdirectory(lib)
-
-if(NOT ULYSSES_BUILD_NATIVE)
-    add_subdirectory(io)
-    add_subdirectory(svc)
-else()
-    add_subdirectory(svc/px4_log)
-endif()
+add_subdirectory(io)
+add_subdirectory(svc)
 
 if(ULYSSES_BUILD_TESTS)
     add_subdirectory(tests)
