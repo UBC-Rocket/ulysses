@@ -108,6 +108,7 @@ static const struct sm_model model = {
 
 void setUp(void)
 {
+    data.trace_length = 0;
     TEST_ASSERT_EQUAL_INT(SM_STATUS_OK, sm_context_init(&context, &model, &data));
 }
 
