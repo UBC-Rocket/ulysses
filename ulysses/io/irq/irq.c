@@ -4,7 +4,7 @@
 #include "ulysses/lib/assert.h"
 #include "ulysses/io/irq.h"
 
-#define MAX_EVENT_HANDLER_ENTRIES (32)
+#define MAX_EVENT_HANDLER_ENTRIES (8)
 
 struct irq_handler_entry {
     uint64_t id;
