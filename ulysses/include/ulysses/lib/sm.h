@@ -4,12 +4,12 @@
 #include <stdint.h>
 
 struct sm_event {
-    uint16_t id;      //< Arbitrary identifier indicating the type of event dispatched
-    void *parameters; //< Arbitrary data to pass into the state
+    uint16_t id;      ///< Arbitrary identifier indicating the type of event dispatched
+    void *parameters; ///< Arbitrary data to pass into the state
 };
 
 enum sm_transition_type {
-    SM_TRANSITION_TYPE_HANDLED, //< Internal transition
+    SM_TRANSITION_TYPE_HANDLED, ///< Internal transition
     SM_TRANSITION_TYPE_TO_STATE,
     SM_TRANSITION_TYPE_TERMINATE,
 };
@@ -28,9 +28,9 @@ typedef struct sm_transition (*sm_state_action_run_fn_t)(void *user_data,
                                                          const struct sm_event *event);
 
 struct sm_state {
-    const sm_state_action_fn_t entry;   //< Ran when a transition enters this state, optional
-    const sm_state_action_run_fn_t run; //< Ran when this state receives an event
-    const sm_state_action_fn_t exit;    //< Ran when a transition exits this state, optional
+    const sm_state_action_fn_t entry;   ///< Ran when a transition enters this state, optional
+    const sm_state_action_run_fn_t run; ///< Ran when this state receives an event
+    const sm_state_action_fn_t exit;    ///< Ran when a transition exits this state, optional
 };
 
 struct sm_model {
