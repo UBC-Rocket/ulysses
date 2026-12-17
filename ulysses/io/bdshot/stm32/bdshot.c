@@ -1,8 +1,10 @@
 #include <assert.h>
 #include <math.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <string.h>
 
+#include "stm32h745xx.h"
 #include "stm32h7xx.h" // IWYU pragma: keep
 #include "stm32h7xx_hal_def.h"
 #include "stm32h7xx_hal_dma.h"
@@ -168,7 +170,9 @@ static void signal_line_set_to_rx(TIM_HandleTypeDef *timer,
     __HAL_DMA_DISABLE(dma);
 
     LL_TIM_EnableARRPreload(timer->Instance);
-    LL_TIM_SetAutoReload(timer->Instance, UINT32_MAX);
+
+    uint32_t timer_max_arr = IS_TIM_32B_COUNTER_INSTANCE(timer->Instance) ? UINT32_MAX : UINT16_MAX;
+    LL_TIM_SetAutoReload(timer->Instance, timer_max_arr);
 
     TIM_CCxChannelCmd(timer->Instance, hal_tim_channel, TIM_CCx_DISABLE);
 
