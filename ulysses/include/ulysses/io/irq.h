@@ -31,7 +31,7 @@ void io_irq_register(uint64_t id, enum io_irq_event event, io_irq_handler_t hand
                      void *user_data);
 
 /**
- * @brief Signals that an interrupt has occured
+ * @brief Signals that an interrupt has occurred
  * 
  * @param id Identifier of the interrupt request source
  * @param event Event associated with the interrupt request
@@ -50,7 +50,7 @@ void io_irq_signal(uint64_t id, enum io_irq_event event);
 void io_irq_exti_register(uint8_t line, io_irq_handler_t handler, void *user_data);
 
 /**
- * @brief Signals that an EXTI has occured
+ * @brief Signals that an EXTI has occurred
  *
  * @param line The EXTI line to signal
  */
