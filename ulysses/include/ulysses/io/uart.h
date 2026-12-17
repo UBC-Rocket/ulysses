@@ -31,6 +31,10 @@ typedef void (*io_uart_transmit_cb_t)(enum uls_status status, void *user_data);
  * ULS_STATUS_OK means all requested bytes were received. ULS_STATUS_ERROR means reception failed
  * and partial data may have been received. The buffer may be reused when the callback runs.
  *
+ * For continuous reception, called in interrupt context with ULS_STATUS_OK each time a '\n' is
+ * received, while reception keeps running. Called with ULS_STATUS_ERROR once if reception stops
+ * on an error, after which reception must be restarted.
+ *
  * @param status Receive result
  * @param user_data Context passed when registering the receive callback
  */
@@ -142,5 +146,30 @@ enum uls_status io_uart_receive_async(const io_uart_dev_t *uart, uint8_t *data, 
  */
 enum uls_status io_uart_receive_continuous(const io_uart_dev_t *uart, uint8_t *data,
                                            uint16_t length);
+
+/**
+ * @brief Gets the continuous reception write position
+ *
+ * Returns the index in the continuous receive buffer where the next received byte will be
+ * written. Bytes between the caller's previous read index and this position are new; when the
+ * position is below the read index, the data wrapped around the end of the buffer. The caller
+ * keeps its own read index.
+ *
+ * The receive buffer must:
+ * - stay valid for as long as reception runs, so use static storage,
+ * - be in RAM reachable by the UART's DMA controller,
+ * - be large enough to hold all bytes received between two reads, because new bytes overwrite
+ *   unread ones without notice.
+ *
+ * DMA mode only. Call from one task only. On the CM7, the receive buffer must be in non-cacheable
+ * memory or be invalidated from the data cache before reading.
+ *
+ * @param uart Initialized UART object in DMA mode, after io_uart_receive_continuous() succeeded
+ * @param[out] position Write index in the receive buffer, less than the buffer length
+ *
+ * @retval ULS_STATUS_OK The position was read
+ * @retval ULS_STATUS_ERROR Reception stopped on an error and must be restarted
+ */
+enum uls_status io_uart_get_receive_position(const io_uart_dev_t *uart, uint16_t *position);
 
 #endif // ULYSSES_IO_UART

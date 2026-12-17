@@ -7,6 +7,9 @@
 
 #include "uart/uart.h"
 
+/// Received character that raises a character match event in continuous receive mode
+#define IO_UART_STM32_MATCH_CHARACTER ('\n')
+
 enum io_uart_stm32_transfer_direction {
     UART_STM32_TRANSMIT,
     UART_STM32_RECEIVE,
