@@ -7,6 +7,27 @@
 #include "dev/esc/esc.h"
 #include "ulysses/status.h"
 
+static void channel_data_reset(struct dev_esc_bdshot_channel_data *data)
+{
+    data->is_frame_update_pending = false;
+    data->is_arm_update_pending = false;
+    data->frame = 0;
+    data->is_armed = false;
+}
+
+static void bdshot_response_reset(struct io_bdshot_response *response)
+{
+    response->status = ULS_STATUS_NOT_READY;
+    response->wire_frame = 0;
+}
+
+static void esc_telemetry_reset(struct dev_esc_telemetry *telemetry)
+{
+    telemetry->is_valid = false;
+    telemetry->is_error = false;
+    telemetry->rpm = 0;
+}
+
 static void populate_telemetry_for_channel(uint32_t wire_frame,
                                            const struct dev_esc_bdshot_channel_config *config,
                                            struct dev_esc_telemetry *telemetry)
@@ -35,7 +56,7 @@ static void populate_telemetry(const dev_esc_t *esc)
     struct dev_esc_bdshot_data *data = esc->data;
 
     for (size_t i = 0; i < config->channel_count; i++) {
-        const struct io_bdshot_response *response = &data->responses[i];
+        struct io_bdshot_response *response = &data->responses[i];
 
         if (response->status == ULS_STATUS_OK) {
             populate_telemetry_for_channel(response->wire_frame, &config->channels[i],
@@ -43,6 +64,8 @@ static void populate_telemetry(const dev_esc_t *esc)
         } else if (response->status != ULS_STATUS_NOT_READY) {
             data->telemetry[i].is_error = true;
         }
+
+        response->status = ULS_STATUS_NOT_READY;
     }
 }
 
@@ -116,6 +139,10 @@ static enum uls_status process_pending_commands(const dev_esc_t *esc)
 
             if (status == ULS_STATUS_OK) {
                 channel_data->is_arm_update_pending = false;
+
+                if (!channel_data->is_armed) {
+                    esc_telemetry_reset(&data->telemetry[i]);
+                }
             }
         }
 
@@ -178,9 +205,29 @@ static enum uls_status update(const dev_esc_t *esc)
     return status;
 }
 
-const struct dev_esc_ops DEV_ESC_OPS = {
+static const struct dev_esc_ops DEV_ESC_OPS = {
     .set_arm = set_arm,
     .set_throttle = set_throttle,
     .get_telemetry = get_telemetry,
     .update = update,
 };
+
+void dev_esc_bdshot_init(dev_esc_t *esc, const struct dev_esc_bdshot_config *config,
+                         struct dev_esc_bdshot_data *data)
+{
+    ULYSSES_ASSERT(esc != NULL, "Missing ESC instance to init");
+    ULYSSES_ASSERT(config != NULL, "Missing ESC config");
+    ULYSSES_ASSERT(data != NULL, "Missing ESC data");
+
+    for (uint8_t i = 0; i < config->channel_count; i++) {
+        channel_data_reset(&data->channels[i]);
+        bdshot_response_reset(&data->responses[i]);
+        esc_telemetry_reset(&data->telemetry[i]);
+
+        io_bdshot_set_response(config->bdshot, i, &data->responses[i]);
+    }
+
+    esc->config = config;
+    esc->data = data;
+    esc->ops = &DEV_ESC_OPS;
+}
