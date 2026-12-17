@@ -4,7 +4,7 @@
 #include "ulysses/lib/assert.h"
 #include "ulysses/io/irq.h"
 
-#define MAX_IRQ_HANDLER_ENTRIES (8)
+#define MAX_IRQ_HANDLER_ENTRIES (16)
 
 #define EXTI_LINE_COUNT (16)
 
