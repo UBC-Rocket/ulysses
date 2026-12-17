@@ -30,7 +30,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "ulysses/io/board.h"
+#include "ulysses/io/board_cm7.h"
+#include "SEGGER_RTT.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -87,7 +88,7 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-
+  SEGGER_RTT_Init();
   /* USER CODE END 1 */
 /* USER CODE BEGIN Boot_Mode_Sequence_0 */
 #if defined(DUAL_CORE_BOOT_SYNC_SEQUENCE)
@@ -106,7 +107,7 @@ int main(void)
 /* USER CODE BEGIN Boot_Mode_Sequence_1 */
 #if defined(DUAL_CORE_BOOT_SYNC_SEQUENCE)
   /* Wait until CPU2 boots and enters in stop mode or timeout*/
-  timeout = 0xFFFF;
+  timeout = 0xFFFFFF;
   while((__HAL_RCC_GET_FLAG(RCC_FLAG_D2CKRDY) != RESET) && (timeout-- > 0));
   if ( timeout < 0 )
   {
@@ -154,7 +155,6 @@ Error_Handler();
   MX_DMA_Init();
   MX_FDCAN1_Init();
   MX_I2C1_Init();
-  MX_I2C2_Init();
   MX_SPI1_Init();
   MX_SPI2_Init();
   MX_SPI3_Init();
@@ -165,7 +165,8 @@ Error_Handler();
   MX_UART5_Init();
   MX_UART7_Init();
   /* USER CODE BEGIN 2 */
-  io_board_init();
+  struct io_board_devices_cm7 io_devices;
+  io_board_init_cm7(&io_devices);
   /* USER CODE END 2 */
 
   /* Init scheduler */

@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.22)
 include(ExternalProject)
 
+# Explicitly sets CMP0225 to suppress a warning on cmake version 4.5+
+if(POLICY CMP0225)
+    cmake_policy(SET CMP0225 OLD)
+endif()
+
 #
 # This file is generated only once,
 # and is not re-generated if converter is called multiple times.
@@ -10,6 +15,8 @@ include(ExternalProject)
 
 option(ULYSSES_BUILD_NATIVE "Build for the host computer" OFF)
 option(ULYSSES_BUILD_TESTS "Build unit tests" OFF)
+option(ULYSSES_ASSERTIONS_ENABLE "Enable assertions" ON)
+option(ULYSSES_DEBUG_LOG_ENABLE "Enable debug logging" ON)
 
 # Set the project name
 set(CMAKE_PROJECT_NAME ulysses)

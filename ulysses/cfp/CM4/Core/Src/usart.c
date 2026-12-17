@@ -364,7 +364,7 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
     PE0     ------> UART8_RX
     PE1     ------> UART8_TX
     */
-    GPIO_InitStruct.Pin = ESC_MCU2_RX_Pin|ESC_MCU2_TX_Pin;
+    GPIO_InitStruct.Pin = ML_CORE_RX_Pin|ML_CORE_TX_Pin;
     GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
     GPIO_InitStruct.Pull = GPIO_NOPULL;
     GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
@@ -640,7 +640,7 @@ void HAL_UART_MspDeInit(UART_HandleTypeDef* uartHandle)
     PE0     ------> UART8_RX
     PE1     ------> UART8_TX
     */
-    HAL_GPIO_DeInit(GPIOE, ESC_MCU2_RX_Pin|ESC_MCU2_TX_Pin);
+    HAL_GPIO_DeInit(GPIOE, ML_CORE_RX_Pin|ML_CORE_TX_Pin);
 
     /* UART8 interrupt Deinit */
     HAL_NVIC_DisableIRQ(UART8_IRQn);
