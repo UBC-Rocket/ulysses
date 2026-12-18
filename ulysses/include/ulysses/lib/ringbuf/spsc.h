@@ -1,5 +1,5 @@
-#ifndef ULYSSES_LIB_SPSC
-#define ULYSSES_LIB_SPSC
+#ifndef ULYSSES_LIB_RINGBUF_SPSC
+#define ULYSSES_LIB_RINGBUF_SPSC
 
 #include <assert.h>
 #include <stdatomic.h>
@@ -131,4 +131,4 @@ static inline enum uls_status spsc_internal_pop(const _Atomic uint32_t *head,
 
 /** @endcond */
 
-#endif // ULYSSES_LIB_SPSC
+#endif // ULYSSES_LIB_RINGBUF_SPSC
