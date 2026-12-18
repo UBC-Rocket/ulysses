@@ -15,10 +15,13 @@ enum io_uart_stm32_transfer_direction {
 /**
  * @brief STM32 UART configuration
  */
-struct uart_config {
-    UART_HandleTypeDef *hw_handle;              ///< Initialized HAL UART handle
-    enum io_uart_async_mode async_mode;         ///< Asynchronous transfer implementation
-    enum io_uart_receive_mode receive_mode;     ///< Requested receive mode
+struct io_uart_stm32_config {
+    UART_HandleTypeDef *hw_handle;          ///< Initialized HAL UART handle
+    enum io_uart_async_mode async_mode;     ///< Asynchronous transfer implementation
+    enum io_uart_receive_mode receive_mode; ///< Requested receive mode
+};
+
+struct io_uart_stm32_data {
     volatile io_uart_transmit_cb_t transmit_cb; ///< Callback for transmit-complete events
     volatile io_uart_receive_cb_t receive_cb;   ///< Callback for receive-complete events
     void *volatile transmit_user_data;          ///< Context passed to transmit_cb
@@ -38,13 +41,15 @@ struct uart_config {
  * additional tiny race windows. What's more important is that IRQs actually go through on time.
  *
  * @param uart UART object with caller-provided configuration storage
- * @param uart_config Initialization settings
+ * @param config Initialization settings
+ * @param data UART runtime data
  */
-void io_uart_stm32_init(io_uart_dev_t *uart, const struct uart_config *uart_config);
+void io_uart_stm32_init(io_uart_dev_t *uart, const struct io_uart_stm32_config *config,
+                        struct io_uart_stm32_data *data);
 
-bool io_uart_stm32_dma_abort_pending(const struct uart_config *config);
+bool io_uart_stm32_dma_abort_pending(const struct io_uart_stm32_config *config);
 
-enum uls_status io_uart_stm32_prepare_transfer(const struct uart_config *config,
+enum uls_status io_uart_stm32_prepare_transfer(const io_uart_dev_t *uart,
                                                enum io_uart_stm32_transfer_direction direction);
 
 enum uls_status io_uart_stm32_to_uls_status(HAL_StatusTypeDef status);

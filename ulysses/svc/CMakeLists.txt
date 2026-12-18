@@ -8,18 +8,20 @@ target_link_libraries(ulysses_svc
         ulysses_lib
 )
 
-target_sources(ulysses_svc
-    PRIVATE
-        dev/baro/baro.c
-        dev/baro/bmp585/baro_bmp585.c
-        dev/gnss/gnss.c
-        dev/mag/mag.c
-        dev/mag/mmc5983/mag_mmc5983.c
-        dev/status_led/status_led.c
-        dev/status_led/gpio/status_led_gpio.c
-)
+if(NOT ULYSSES_BUILD_NATIVE)
+    target_link_libraries(ulysses_svc
+        PRIVATE
+            stm32cubemx
+    )
+endif()
 
 target_include_directories(ulysses_svc
     PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}
 )
+
+add_subdirectory(dev)
+
+if(ULYSSES_BUILD_CONTEXT STREQUAL "CM4")
+    add_subdirectory(px4_log)
+endif()

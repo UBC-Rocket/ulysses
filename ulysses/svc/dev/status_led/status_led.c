@@ -3,11 +3,10 @@
 #include <stdint.h>
 
 #include "ulysses/lib/assert.h"
+#include "ulysses/lib/math.h"
 #include "ulysses/svc/dev/status_led.h"
 
 #include "dev/status_led/status_led.h"
-
-#define ARRAY_LEN(array) (sizeof(array) / sizeof((array)[0]))
 
 struct pattern {
     uint32_t on_ms;  ///< Time on per blink, 0 for always off

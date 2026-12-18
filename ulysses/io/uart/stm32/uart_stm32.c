@@ -9,7 +9,7 @@
 #include "uart/stm32/uart_dma_stm32.h"
 #include "uart/stm32/uart_irq_stm32.h"
 
-bool io_uart_stm32_dma_abort_pending(const struct uart_config *config)
+bool io_uart_stm32_dma_abort_pending(const struct io_uart_stm32_config *config)
 {
     const UART_HandleTypeDef *handle = config->hw_handle;
     return config->async_mode == IO_UART_DMA &&
@@ -20,17 +20,17 @@ bool io_uart_stm32_dma_abort_pending(const struct uart_config *config)
 static void stm32_set_transmit_cb(const io_uart_dev_t *uart, io_uart_transmit_cb_t cb,
                                   void *user_data)
 {
-    struct uart_config *config = (struct uart_config *)uart->config;
-    config->transmit_user_data = user_data;
-    config->transmit_cb = cb;
+    struct io_uart_stm32_data *data = uart->data;
+    data->transmit_user_data = user_data;
+    data->transmit_cb = cb;
 }
 
 static void stm32_set_receive_cb(const io_uart_dev_t *uart, io_uart_receive_cb_t cb,
                                  void *user_data)
 {
-    struct uart_config *config = (struct uart_config *)uart->config;
-    config->receive_user_data = user_data;
-    config->receive_cb = cb;
+    struct io_uart_stm32_data *data = uart->data;
+    data->receive_user_data = user_data;
+    data->receive_cb = cb;
 }
 
 enum uls_status io_uart_stm32_to_uls_status(HAL_StatusTypeDef hal_status)
@@ -47,11 +47,14 @@ enum uls_status io_uart_stm32_to_uls_status(HAL_StatusTypeDef hal_status)
     }
 }
 
-enum uls_status io_uart_stm32_prepare_transfer(const struct uart_config *config,
+enum uls_status io_uart_stm32_prepare_transfer(const io_uart_dev_t *uart,
                                                enum io_uart_stm32_transfer_direction direction)
 {
+    const struct io_uart_stm32_config *config = uart->config;
+    const struct io_uart_stm32_data *data = uart->data;
+
     const bool pending =
-        direction == UART_STM32_TRANSMIT ? config->transmit_pending : config->receive_pending;
+        direction == UART_STM32_TRANSMIT ? data->transmit_pending : data->receive_pending;
     if (pending || io_uart_stm32_dma_abort_pending(config)) {
         return ULS_STATUS_BUSY;
     }
@@ -62,16 +65,17 @@ enum uls_status io_uart_stm32_prepare_transfer(const struct uart_config *config,
 static enum uls_status stm32_transmit_blocking(const io_uart_dev_t *uart, const uint8_t *data,
                                                uint16_t length, uint32_t timeout_ms)
 {
-    const struct uart_config *config = (const struct uart_config *)uart->config;
+    const struct io_uart_stm32_config *config = uart->config;
 
     if (length == 0) {
         return ULS_STATUS_OK;
     }
 
-    enum uls_status status = io_uart_stm32_prepare_transfer(config, UART_STM32_TRANSMIT);
+    enum uls_status status = io_uart_stm32_prepare_transfer(uart, UART_STM32_TRANSMIT);
     if (status != ULS_STATUS_OK) {
         return status;
     }
+
     return io_uart_stm32_to_uls_status(
         HAL_UART_Transmit(config->hw_handle, data, length, timeout_ms));
 }
@@ -79,17 +83,19 @@ static enum uls_status stm32_transmit_blocking(const io_uart_dev_t *uart, const 
 static enum uls_status stm32_receive_blocking(const io_uart_dev_t *uart, uint8_t *data,
                                               uint16_t length, uint32_t timeout_ms)
 {
-    const struct uart_config *config = (const struct uart_config *)uart->config;
+    const struct io_uart_stm32_config *config = uart->config;
+
     ULYSSES_ASSERT(config->receive_mode == IO_UART_PACKET, "uart must be in packet receive mode");
 
     if (length == 0) {
         return ULS_STATUS_OK;
     }
 
-    enum uls_status status = io_uart_stm32_prepare_transfer(config, UART_STM32_RECEIVE);
+    enum uls_status status = io_uart_stm32_prepare_transfer(uart, UART_STM32_RECEIVE);
     if (status != ULS_STATUS_OK) {
         return status;
     }
+
     return io_uart_stm32_to_uls_status(
         HAL_UART_Receive(config->hw_handle, data, length, timeout_ms));
 }
@@ -116,31 +122,31 @@ static const struct io_uart_ops stm32_irq_ops = {
 
 void io_uart_stm32_finish_transmit(const io_uart_dev_t *uart, enum uls_status status)
 {
-    struct uart_config *config = (struct uart_config *)uart->config;
-    config->transmit_pending = false;
+    struct io_uart_stm32_data *data = uart->data;
+    data->transmit_pending = false;
 
-    if (config->transmit_cb != NULL) {
-        config->transmit_cb(status, config->transmit_user_data);
+    if (data->transmit_cb != NULL) {
+        data->transmit_cb(status, data->transmit_user_data);
     }
 }
 
 void io_uart_stm32_finish_receive(const io_uart_dev_t *uart, enum uls_status status)
 {
-    struct uart_config *config = (struct uart_config *)uart->config;
-    config->receive_pending = false;
+    struct io_uart_stm32_data *data = uart->data;
+    data->receive_pending = false;
 
     // TODO: handle CM events
 
-    if (config->receive_cb != NULL) {
-        config->receive_cb(status, config->receive_user_data);
+    if (data->receive_cb != NULL) {
+        data->receive_cb(status, data->receive_user_data);
     }
 }
 
 // Abort both directions on HAL errors; notify pending transfers after abort completion.
-static void stm32_error_handler(void *_uart)
+static void stm32_error_handler(void *user_data)
 {
-    const io_uart_dev_t *uart = (const io_uart_dev_t *)_uart;
-    const struct uart_config *config = (const struct uart_config *)uart->config;
+    const io_uart_dev_t *uart = (const io_uart_dev_t *)user_data;
+    const struct io_uart_stm32_config *config = uart->config;
 
     // automatic DMA abort delivers another error event when it finishes
     if (!io_uart_stm32_dma_abort_pending(config)) {
@@ -148,18 +154,19 @@ static void stm32_error_handler(void *_uart)
     }
 }
 
-static void stm32_abort_complete_handler(void *_uart)
+static void stm32_abort_complete_handler(void *user_data)
 {
-    const io_uart_dev_t *uart = (const io_uart_dev_t *)_uart;
-    const struct uart_config *config = (const struct uart_config *)uart->config;
+    const io_uart_dev_t *uart = (const io_uart_dev_t *)user_data;
+    const struct io_uart_stm32_config *config = uart->config;
+    const struct io_uart_stm32_data *data = uart->data;
 
     if (io_uart_stm32_dma_abort_pending(config)) {
         return;
     }
 
     // snapshot pending transfers before the transmit callback can start another receive
-    const bool transmit_pending = config->transmit_pending;
-    const bool receive_pending = config->receive_pending;
+    const bool transmit_pending = data->transmit_pending;
+    const bool receive_pending = data->receive_pending;
     if (transmit_pending) {
         io_uart_stm32_finish_transmit(uart, ULS_STATUS_ERROR);
     }
@@ -168,17 +175,19 @@ static void stm32_abort_complete_handler(void *_uart)
     }
 }
 
-void io_uart_stm32_init(io_uart_dev_t *uart, const struct uart_config *uart_config)
+void io_uart_stm32_init(io_uart_dev_t *uart, const struct io_uart_stm32_config *config,
+                        struct io_uart_stm32_data *data)
 {
     ULYSSES_ASSERT(uart != NULL, "uart object must not be NULL");
-    ULYSSES_ASSERT(uart->config != NULL, "uart config must not be NULL");
-    ULYSSES_ASSERT(uart_config != NULL, "uart initialization config must not be NULL");
-    ULYSSES_ASSERT(uart_config->hw_handle != NULL, "uart handle must not be NULL");
+    ULYSSES_ASSERT(config != NULL, "uart initialization config must not be NULL");
+    ULYSSES_ASSERT(data != NULL, "uart initialization data must not be NULL");
+    ULYSSES_ASSERT(config->hw_handle != NULL, "uart handle must not be NULL");
 
-    struct uart_config *config = (struct uart_config *)uart->config;
-    memcpy(config, uart_config, sizeof(*config));
-    config->transmit_pending = false;
-    config->receive_pending = false;
+    uart->config = config;
+
+    data->transmit_pending = false;
+    data->receive_pending = false;
+    uart->data = data;
 
     // TODO: configure CM
 
