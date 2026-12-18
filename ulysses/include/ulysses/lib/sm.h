@@ -83,10 +83,9 @@ static inline struct sm_transition sm_transition_to(const struct sm_state *state
 {
     return (struct sm_transition){
         .type = SM_TRANSITION_TYPE_TO_STATE,
-        .args =
-            {
-                .to_state = state,
-            },
+        .args = {
+            .to_state = state,
+        },
     };
 }
 

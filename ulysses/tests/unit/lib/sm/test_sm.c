@@ -119,7 +119,9 @@ void tearDown(void)
 void test_init_enters_initial_state(void)
 {
     TEST_ASSERT_EQUAL_PTR(model.initial_state, context.state);
-    const enum trace_actions expected[] = {TRACE_ENTER_INITIAL};
+    const enum trace_actions expected[] = {
+        TRACE_ENTER_INITIAL,
+    };
     assert_trace(expected, ARRAY_LEN(expected));
 }
 
@@ -130,7 +132,10 @@ void test_handled_event_stays_in_state(void)
     TEST_ASSERT_EQUAL_INT(SM_STATUS_OK, sm_process_event(&context, &event));
     TEST_ASSERT_EQUAL_UINT16(EVENT_HANDLE, payload);
     TEST_ASSERT_EQUAL_PTR(model.initial_state, context.state);
-    const enum trace_actions expected[] = {TRACE_ENTER_INITIAL, TRACE_HANDLE};
+    const enum trace_actions expected[] = {
+        TRACE_ENTER_INITIAL,
+        TRACE_HANDLE,
+    };
     assert_trace(expected, ARRAY_LEN(expected));
 }
 
@@ -139,8 +144,12 @@ void test_transition_exits_source_then_enters_target(void)
     const struct sm_event event = {.id = EVENT_TRANSITION};
     TEST_ASSERT_EQUAL_INT(SM_STATUS_OK, sm_process_event(&context, &event));
     TEST_ASSERT_EQUAL_PTR(&states[STATE_TARGET], context.state);
-    const enum trace_actions expected[] = {TRACE_ENTER_INITIAL, TRACE_HANDLE, TRACE_EXIT_INITIAL,
-                                           TRACE_ENTER_TARGET};
+    const enum trace_actions expected[] = {
+        TRACE_ENTER_INITIAL,
+        TRACE_HANDLE,
+        TRACE_EXIT_INITIAL,
+        TRACE_ENTER_TARGET,
+    };
     assert_trace(expected, ARRAY_LEN(expected));
 }
 
@@ -149,8 +158,12 @@ void test_self_transition_exits_and_reenters_state(void)
     const struct sm_event event = {.id = EVENT_SELF_TRANSITION};
     TEST_ASSERT_EQUAL_INT(SM_STATUS_OK, sm_process_event(&context, &event));
     TEST_ASSERT_EQUAL_PTR(model.initial_state, context.state);
-    const enum trace_actions expected[] = {TRACE_ENTER_INITIAL, TRACE_HANDLE, TRACE_EXIT_INITIAL,
-                                           TRACE_ENTER_INITIAL};
+    const enum trace_actions expected[] = {
+        TRACE_ENTER_INITIAL,
+        TRACE_HANDLE,
+        TRACE_EXIT_INITIAL,
+        TRACE_ENTER_INITIAL,
+    };
     assert_trace(expected, ARRAY_LEN(expected));
 }
 
@@ -161,8 +174,12 @@ void test_state_without_entry_or_exit_can_receive_events(void)
     TEST_ASSERT_EQUAL_INT(SM_STATUS_OK, sm_process_event(&context, &idle_event));
     TEST_ASSERT_EQUAL_INT(SM_STATUS_OK, sm_process_event(&context, &transition_event));
     TEST_ASSERT_EQUAL_PTR(&states[STATE_IDLE], context.state);
-    const enum trace_actions expected[] = {TRACE_ENTER_INITIAL, TRACE_HANDLE, TRACE_EXIT_INITIAL,
-                                           TRACE_HANDLE};
+    const enum trace_actions expected[] = {
+        TRACE_ENTER_INITIAL,
+        TRACE_HANDLE,
+        TRACE_EXIT_INITIAL,
+        TRACE_HANDLE,
+    };
     assert_trace(expected, ARRAY_LEN(expected));
 }
 
@@ -173,7 +190,10 @@ void test_termination_stops_dispatch_without_exiting(void)
     TEST_ASSERT_EQUAL_INT(SM_STATUS_TERMINATE, sm_process_event(&context, &terminate_event));
     TEST_ASSERT_NULL(context.state);
     TEST_ASSERT_EQUAL_INT(SM_STATUS_TERMINATE, sm_process_event(&context, &transition_event));
-    const enum trace_actions expected[] = {TRACE_ENTER_INITIAL, TRACE_HANDLE};
+    const enum trace_actions expected[] = {
+        TRACE_ENTER_INITIAL,
+        TRACE_HANDLE,
+    };
     assert_trace(expected, ARRAY_LEN(expected));
 }
 
