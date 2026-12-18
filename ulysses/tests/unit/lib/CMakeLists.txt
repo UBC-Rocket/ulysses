@@ -95,3 +95,12 @@ add_unity_test(
         ulysses_lib
         ulysses_public_headers
 )
+
+add_unity_test(
+    NAME "sm"
+    SOURCES
+        sm/test_sm.c
+    LIBRARIES
+        ulysses_lib
+        ulysses_public_headers
+)
