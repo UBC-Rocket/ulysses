@@ -109,7 +109,8 @@ static bool wire_frame_decode_from_signal(uint32_t *frame, const uint32_t *edge_
         uint32_t bit_count = (uint32_t)roundf((float)width / WIRE_TELEMETRY_BIT_TICKS);
 
         if (bit_count <= 0 || bit_count > BDSHOT_TELEMETRY_WIRE_BITS ||
-            (wire_bits_written + bit_count) > BDSHOT_TELEMETRY_WIRE_BITS) {
+            (wire_bits_written + bit_count) > BDSHOT_TELEMETRY_WIRE_BITS)
+        {
             is_success = false;
             break;
         }
