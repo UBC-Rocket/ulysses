@@ -7,6 +7,7 @@
 #define MAX_IRQ_HANDLER_ENTRIES (16)
 
 #define EXTI_LINE_COUNT (16)
+#define MAX_EXTI_HANDLER_ENTRIES (1)
 
 struct irq_handler_entry {
     uint64_t id;
@@ -20,7 +21,7 @@ struct irq_exti_handler_entry {
 };
 
 static struct irq_handler_entry irq_handlers[IO_IRQ_EVENT_COUNT][MAX_IRQ_HANDLER_ENTRIES];
-static struct irq_exti_handler_entry exti_handlers[EXTI_LINE_COUNT];
+static struct irq_exti_handler_entry exti_handlers[EXTI_LINE_COUNT][MAX_EXTI_HANDLER_ENTRIES];
 
 void io_irq_register(uint64_t id, enum io_irq_event event, io_irq_handler_t handler,
                      void *user_data)
@@ -68,23 +69,36 @@ void io_irq_exti_register(uint8_t line, io_irq_handler_t handler, void *user_dat
     ULYSSES_ASSERT(line < EXTI_LINE_COUNT, "Invalid line");
     ULYSSES_ASSERT(handler != NULL, "IRQ handler must be non NULL");
 
-    struct irq_exti_handler_entry *entry = &exti_handlers[line];
+    bool is_success = false;
 
-    if (entry->handler == NULL) {
-        entry->user_data = user_data;
-        entry->handler = handler;
-    } else {
-        ULYSSES_ASSERT(false, "Exceeded max number of EXTI handlers");
+    struct irq_exti_handler_entry *handlers = exti_handlers[line];
+
+    for (uint32_t i = 0; i < MAX_EXTI_HANDLER_ENTRIES; i++) {
+        struct irq_exti_handler_entry *handler_slot = &handlers[i];
+
+        if (handler_slot->handler == NULL) {
+            handler_slot->user_data = user_data;
+            handler_slot->handler = handler;
+
+            is_success = true;
+            break;
+        }
     }
+
+    ULYSSES_ASSERT(is_success, "Exceeded max number of EXTI handlers");
 }
 
 void io_irq_exti_signal(uint8_t line)
 {
     ULYSSES_ASSERT(line < EXTI_LINE_COUNT, "Invalid line");
 
-    struct irq_exti_handler_entry *entry = &exti_handlers[line];
+    struct irq_exti_handler_entry *handlers = exti_handlers[line];
 
-    if (entry->handler != NULL) {
-        entry->handler(entry->user_data);
+    for (uint32_t i = 0; i < MAX_EXTI_HANDLER_ENTRIES; i++) {
+        struct irq_exti_handler_entry *entry = &handlers[i];
+
+        if (entry->handler != NULL) {
+            entry->handler(entry->user_data);
+        }
     }
 }
