@@ -5,7 +5,7 @@
 
 #include "ulysses/status.h"
 
-/** @brief SPI device identified by its peripheral and chip select pin */
+/** @brief SPI device identified by its peripheral and chip select */
 typedef struct io_spi_dev io_spi_dev_t;
 
 /** @brief Completion callback for a non-blocking transfer, runs in interrupt context */

@@ -6,18 +6,19 @@
 enum uls_status io_uart_stm32_transmit_irq(const io_uart_dev_t *uart, const uint8_t *data,
                                            uint16_t length)
 {
-    struct uart_config *config = (struct uart_config *)uart->config;
+    const struct io_uart_stm32_config *config = uart->config;
+    struct io_uart_stm32_data *uart_data = uart->data;
 
     if (length == 0) {
         return ULS_STATUS_OK;
     }
 
-    enum uls_status status = io_uart_stm32_prepare_transfer(config, UART_STM32_TRANSMIT);
+    enum uls_status status = io_uart_stm32_prepare_transfer(uart, UART_STM32_TRANSMIT);
     if (status == ULS_STATUS_OK) {
-        config->transmit_pending = true;
+        uart_data->transmit_pending = true;
         HAL_StatusTypeDef hal_status = HAL_UART_Transmit_IT(config->hw_handle, data, length);
         if (hal_status != HAL_OK) {
-            config->transmit_pending = false;
+            uart_data->transmit_pending = false;
         }
         status = io_uart_stm32_to_uls_status(hal_status);
     }
@@ -27,14 +28,15 @@ enum uls_status io_uart_stm32_transmit_irq(const io_uart_dev_t *uart, const uint
 
 static enum uls_status start_receive_irq(const io_uart_dev_t *uart, uint8_t *data, uint16_t length)
 {
-    struct uart_config *config = (struct uart_config *)uart->config;
+    const struct io_uart_stm32_config *config = uart->config;
+    struct io_uart_stm32_data *uart_data = uart->data;
 
-    enum uls_status status = io_uart_stm32_prepare_transfer(config, UART_STM32_RECEIVE);
+    enum uls_status status = io_uart_stm32_prepare_transfer(uart, UART_STM32_RECEIVE);
     if (status == ULS_STATUS_OK) {
-        config->receive_pending = true;
+        uart_data->receive_pending = true;
         HAL_StatusTypeDef hal_status = HAL_UART_Receive_IT(config->hw_handle, data, length);
         if (hal_status != HAL_OK) {
-            config->receive_pending = false;
+            uart_data->receive_pending = false;
         }
         status = io_uart_stm32_to_uls_status(hal_status);
     }
@@ -44,7 +46,7 @@ static enum uls_status start_receive_irq(const io_uart_dev_t *uart, uint8_t *dat
 
 enum uls_status io_uart_stm32_receive_irq(const io_uart_dev_t *uart, uint8_t *data, uint16_t length)
 {
-    const struct uart_config *config = (const struct uart_config *)uart->config;
+    const struct io_uart_stm32_config *config = uart->config;
     ULYSSES_ASSERT(config->receive_mode == IO_UART_PACKET, "uart must be in packet receive mode");
 
     if (length == 0) {
@@ -56,7 +58,7 @@ enum uls_status io_uart_stm32_receive_irq(const io_uart_dev_t *uart, uint8_t *da
 enum uls_status io_uart_stm32_receive_continuous_irq(const io_uart_dev_t *uart, uint8_t *data,
                                                      uint16_t length)
 {
-    const struct uart_config *config = (const struct uart_config *)uart->config;
+    const struct io_uart_stm32_config *config = uart->config;
     ULYSSES_ASSERT(config->receive_mode == IO_UART_CONTINUOUS,
                    "uart must be in continuous receive mode");
 
@@ -64,23 +66,24 @@ enum uls_status io_uart_stm32_receive_continuous_irq(const io_uart_dev_t *uart, 
     return start_receive_irq(uart, data, length);
 }
 
-void io_uart_stm32_transmit_complete_irq(void *_uart)
+void io_uart_stm32_transmit_complete_irq(void *user_data)
 {
-    const io_uart_dev_t *uart = (const io_uart_dev_t *)_uart;
-    const struct uart_config *config = (const struct uart_config *)uart->config;
+    const io_uart_dev_t *uart = (const io_uart_dev_t *)user_data;
+    const struct io_uart_stm32_data *data = uart->data;
 
-    if (config->transmit_pending) {
+    if (data->transmit_pending) {
         io_uart_stm32_finish_transmit(uart, ULS_STATUS_OK);
     }
 }
 
-void io_uart_stm32_receive_complete_irq(void *_uart)
+void io_uart_stm32_receive_complete_irq(void *user_data)
 {
-    const io_uart_dev_t *uart = (const io_uart_dev_t *)_uart;
-    const struct uart_config *config = (const struct uart_config *)uart->config;
+    const io_uart_dev_t *uart = (const io_uart_dev_t *)user_data;
+    const struct io_uart_stm32_config *config = uart->config;
+    const struct io_uart_stm32_data *data = uart->data;
 
     // on error, defer notification until abort completes
-    if (config->receive_pending && config->hw_handle->ErrorCode == HAL_UART_ERROR_NONE) {
+    if (data->receive_pending && config->hw_handle->ErrorCode == HAL_UART_ERROR_NONE) {
         io_uart_stm32_finish_receive(uart, ULS_STATUS_OK);
     }
 }

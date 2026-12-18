@@ -28,7 +28,8 @@ struct io_uart_ops {
 };
 
 struct io_uart_dev {
-    const void *config;            ///< Caller-provided backend configuration storage
+    const void *config; ///< Caller-provided backend configuration storage
+    void *data;
     const struct io_uart_ops *ops; ///< Shared backend operation table
 };
 

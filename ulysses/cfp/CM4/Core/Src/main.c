@@ -31,7 +31,10 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "ulysses/io/board.h"
+#include "ulysses/io/board_cm4.h"
+#include "ulysses/compiler.h"
+#include "SEGGER_RTT.h"
+#include "SEGGER_RTT_Conf.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -64,7 +67,7 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+static uint8_t RTT_BUFFER_UP[BUFFER_SIZE_UP] ULYSSES_SECTION(RTT_BUFFER_SECTION_CM4);
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -112,7 +115,8 @@ int main(void)
   HAL_Init();
 
   /* USER CODE BEGIN Init */
-
+  SEGGER_RTT_ConfigUpBuffer(RTT_CHANNEL_CM4, "CM4", RTT_BUFFER_UP, sizeof(RTT_BUFFER_UP),
+                            SEGGER_RTT_MODE_DEFAULT);
   /* USER CODE END Init */
 
   /* USER CODE BEGIN SysInit */
@@ -136,7 +140,8 @@ int main(void)
   MX_SDMMC2_SD_Init();
   MX_FATFS_Init();
   /* USER CODE BEGIN 2 */
-  io_board_init();
+  struct io_board_devices_cm4 io_devices;
+  io_board_init_cm4(&io_devices);
   /* USER CODE END 2 */
 
   /* Init scheduler */

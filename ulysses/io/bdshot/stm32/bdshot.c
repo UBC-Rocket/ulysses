@@ -1,8 +1,10 @@
 #include <assert.h>
 #include <math.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <string.h>
 
+#include "stm32h745xx.h"
 #include "stm32h7xx.h" // IWYU pragma: keep
 #include "stm32h7xx_hal_def.h"
 #include "stm32h7xx_hal_dma.h"
@@ -45,7 +47,7 @@
 /**
  * @brief Timer ticks for DShot bits
  *
- * Currently configured for DShot300.
+ * Currently configured for DShot600.
  *
  * For some version DShot[XXX], the bit rate is XXX kb/s (e.g. DShot300 is 300 kb/s).
  *
@@ -56,9 +58,9 @@
  * period/ticks. By the protocol definition, the high time of a 0 bit is always half that of
  * a 1 bit.
  */
-#define T1H_TICKS (600)
-#define T0H_TICKS (300)
-#define BIT_TICKS (800)
+#define T1H_TICKS (300)
+#define T0H_TICKS (150)
+#define BIT_TICKS (400)
 
 /**
  * @brief Number of ticks for 1 bit of the wire telemetry response
@@ -87,7 +89,7 @@ static void frame_build_dma_tx_buffer(uint32_t *buffer, uint16_t frame)
 static bool wire_frame_decode_from_signal(uint32_t *frame, const uint32_t *edge_times,
                                           uint32_t edge_count)
 {
-    if (edge_count == 0 || edge_count > RX_FRAME_SIZE) {
+    if (edge_count < 2 || edge_count > RX_FRAME_SIZE) {
         return false;
     }
 
@@ -168,7 +170,9 @@ static void signal_line_set_to_rx(TIM_HandleTypeDef *timer,
     __HAL_DMA_DISABLE(dma);
 
     LL_TIM_EnableARRPreload(timer->Instance);
-    LL_TIM_SetAutoReload(timer->Instance, UINT32_MAX);
+
+    uint32_t timer_max_arr = IS_TIM_32B_COUNTER_INSTANCE(timer->Instance) ? UINT32_MAX : UINT16_MAX;
+    LL_TIM_SetAutoReload(timer->Instance, timer_max_arr);
 
     TIM_CCxChannelCmd(timer->Instance, hal_tim_channel, TIM_CCx_DISABLE);
 

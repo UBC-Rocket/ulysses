@@ -46,7 +46,7 @@ add_unity_test(
 add_unity_test(
     NAME "buffer"
     SOURCES
-        test_buffer.c
+        buffer/test_buffer.c
     LIBRARIES
         ulysses_public_headers
 )
@@ -73,6 +73,24 @@ add_unity_test(
     NAME "dynamixel_protocol2_parameters"
     SOURCES
         dynamixel/protocol2/test_parameters.c
+    LIBRARIES
+        ulysses_lib
+        ulysses_public_headers
+)
+
+add_unity_test(
+    NAME "lwgps"
+    SOURCES
+        lwgps/test_lwgps.c
+    LIBRARIES
+        ulysses_lib
+        ulysses_public_headers
+)
+
+add_unity_test(
+    NAME "ulog_encode"
+    SOURCES
+        ulog/test_encode.c
     LIBRARIES
         ulysses_lib
         ulysses_public_headers

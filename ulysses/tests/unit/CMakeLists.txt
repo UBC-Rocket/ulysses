@@ -53,3 +53,4 @@ endfunction()
 
 add_subdirectory(example)
 add_subdirectory(lib)
+add_subdirectory(svc)
