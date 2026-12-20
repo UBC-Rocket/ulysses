@@ -3,9 +3,6 @@
 
 #include <stdint.h>
 
-#include "ulysses/lib/ringbuf/spsc.h"
-#include "ulysses/lib/seqlock.h"
-
 /**
  * @brief Shared IPC channels
  *
