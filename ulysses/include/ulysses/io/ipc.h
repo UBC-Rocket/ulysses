@@ -3,7 +3,7 @@
 
 #include "ulysses/lib/ipc.h"
 
-/** @brief Shared SRAM4 IPC region (placed at 0x38000000 on STM32H745) */
+/** @brief Shared SRAM4 IPC region */
 extern struct ipc_shared io_ipc_shared;
 
 /**
