@@ -18,6 +18,7 @@ target_sources(ulysses_lib
         dynamixel/protocol2/packet.c
         timestamp/timestamp.c
         log/log.c
+        ulog/ulog.c
 )
 
 if(ULYSSES_BUILD_CONTEXT STREQUAL "CM7")

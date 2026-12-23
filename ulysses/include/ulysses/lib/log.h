@@ -15,7 +15,7 @@ typedef void (*log_vhandler_t)(enum log_level level, const char *format, va_list
 void log_set_level(enum log_level level);
 void log_set_handler(log_vhandler_t handler);
 
-#ifdef ULYSSES_LOG_ENABLE
+#ifdef ULYSSES_DEBUG_LOG_ENABLE
 
 #include "ulysses/compiler.h"
 
@@ -27,7 +27,7 @@ void log_default_handler(enum log_level level, const char *format, ...)
 #define LOG_WRN(...) log_default_handler(LOG_LEVEL_WRN, __VA_ARGS__)
 #define LOG_ERR(...) log_default_handler(LOG_LEVEL_ERR, __VA_ARGS__)
 
-#else // ULYSSES_LOG_ENABLE
+#else // ULYSSES_DEBUG_LOG_ENABLE
 
 #define LOG_DBG(...) \
     do {             \
@@ -45,6 +45,6 @@ void log_default_handler(enum log_level level, const char *format, ...)
     do {             \
     } while (0)
 
-#endif // ULYSSES_LOG_ENABLE
+#endif // ULYSSES_DEBUG_LOG_ENABLE
 
 #endif // ULYSSES_LIB_LOG
