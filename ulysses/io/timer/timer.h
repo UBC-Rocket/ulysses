@@ -1,31 +1,35 @@
 #ifndef ULYSSES_IO_TIMER_TIMER_H
 #define ULYSSES_IO_TIMER_TIMER_H
 
+#include <stdint.h>
+
+#if defined(CORE_CM7)
 #include "stm32h7xx_hal.h" // IWYU pragma: keep
 
-#include "ulysses/io/timer.h"
-
-struct io_timer {
-    TIM_TypeDef *instance;        ///< Timer registers
-    volatile uint32_t wrap_count; ///< Counter wraps
-};
-
-struct io_timer_stm32_config {
-    TIM_HandleTypeDef *hw_handle; ///< Board-configured HAL timer handle
-};
+/**
+ * @brief Starts the shared monotonic timestamp timer on CM7
+ *
+ * Expects TIM5 configured as a 32-bit free-running 1 MHz up-counter with Period = 0xFFFFFFFF,
+ * Output Compare channel 1 in timing mode (no output), and its NVIC interrupt enabled.
+ * Keep @p handle valid while the timer is running.
+ *
+ * @param handle Board-configured HAL timer handle for TIM5
+ */
+void io_timer_init_cm7(TIM_HandleTypeDef *handle);
+#elif defined(CORE_CM4)
+/**
+ * @brief Waits until CM7 has initialized and started the shared timestamp timer
+ */
+void io_timer_init_cm4(void);
+#endif
 
 /**
- * @brief Starts a timestamp timer using an initialized STM32 timer handle
+ * @brief Reads elapsed microseconds from the shared monotonic timer
  *
- * Configure a 32-bit free-running 1 MHz up-counter with a reload value of 0x7fffffff and enable
- * its IRQ in the NVIC. Keep the handle valid while the timer is in use. Call once before reading
- * timestamps. The update interrupt must be serviced at least once per wrap.
- * Its preemption priority must be at least as high as any interrupt that reads the timer.
- * Timestamps are valid for fewer than 2^32 hardware counter wraps.
+ * Safe to call on both CM7 and CM4 from tasks and maskable interrupt handlers.
  *
- * @param[out] timer Timer device to initialize
- * @param config STM32 timer configuration
+ * @return Nondecreasing time in microseconds since the timer started.
  */
-void io_timer_stm32_init(io_timer_t *timer, const struct io_timer_stm32_config *config);
+uint64_t io_timer_now_us(void);
 
 #endif // ULYSSES_IO_TIMER_TIMER_H
