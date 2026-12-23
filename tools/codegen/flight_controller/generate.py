@@ -2,10 +2,14 @@ import argparse
 from pathlib import Path
 
 
+## @brief reserve the generation hook for flight-controller code.
+# @param header_dir destination directory for controller headers.
+# @param source_dir destination directory for controller sources.
 def generate(header_dir: Path, source_dir: Path) -> None:
     pass
 
 
+## @brief prepare the requested output directories and run the controller generation hook.
 def main() -> None:
     parser = argparse.ArgumentParser(description="generate FC autogen C source and headers.")
     parser.add_argument("--header-dir", type=Path, required=True)
