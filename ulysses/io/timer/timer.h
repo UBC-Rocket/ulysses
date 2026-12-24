@@ -13,7 +13,7 @@
  * Output Compare channel 1 in timing mode (no output), and its NVIC interrupt enabled.
  * Keep @p handle valid while the timer is running.
  *
- * @param handle Board-configured HAL timer handle for TIM5
+ * @param[in,out] handle Board-configured HAL timer handle for TIM5
  */
 void io_timer_init_cm7(TIM_HandleTypeDef *handle);
 #elif defined(CORE_CM4)

@@ -7,15 +7,18 @@
 
 #include "ulysses/io/ipc.h"
 
-#define IO_TIMER_HALF_PERIOD (0x80000000)
-#define IO_TIMER_HALF_MASK (IO_TIMER_HALF_PERIOD - 1)
-
 #if defined(CORE_CM7)
 #include <stdbool.h>
 #include <stddef.h>
 
 #include "ulysses/io/irq.h"
 #include "ulysses/lib/assert.h"
+#endif
+
+#define IO_TIMER_HALF_PERIOD (0x80000000)
+#define IO_TIMER_HALF_MASK (IO_TIMER_HALF_PERIOD - 1)
+
+#if defined(CORE_CM7)
 
 static void stm32_oc_handler(void *user_data)
 {
