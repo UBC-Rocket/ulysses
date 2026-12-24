@@ -11,8 +11,8 @@
  * Add SPSC_RING_STORAGE(type, capacity) and SEQLOCK_STORAGE(type) members here.
  */
 struct ipc_shared {
-    _Atomic uint32_t timer_half_wraps; ///< Completed TIM5 half-wraps (CM7 writer)
-    _Atomic bool timer_ready;          ///< Set by CM7 once TIM5 is started
+    _Atomic uint32_t timer_half_wraps; ///< Completed monotonic timer half-wraps
+    _Atomic bool timer_ready;          ///< Set once the shared timestamp timer is started
 };
 
 #endif // ULYSSES_LIB_IPC
