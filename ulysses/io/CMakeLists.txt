@@ -23,6 +23,7 @@ target_include_directories(ulysses_io
 add_subdirectory(assert)
 add_subdirectory(delay)
 add_subdirectory(gpio)
+add_subdirectory(ipc)
 add_subdirectory(irq)
 add_subdirectory(i2c)
 add_subdirectory(pwm)
