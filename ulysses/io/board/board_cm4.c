@@ -14,10 +14,12 @@
 #include "i2c/i2c_dev.h" // IWYU pragma: keep
 #include "i2c/stm32/i2c_stm32.h"
 #include "spi/stm32/spi_stm32.h"
+#include "timer/timer.h"
 #include "uart/stm32/uart_stm32.h"
 
 #include "ulysses/io/board_cm4.h"
 #include "ulysses/lib/assert.h"
+#include "ulysses/lib/timestamp.h"
 
 #ifdef ULYSSES_DEBUG_LOG_ENABLE
 #include "SEGGER_RTT_Conf.h"
@@ -166,6 +168,9 @@ void io_board_init_cm4(struct io_board_devices_cm4 *devices)
 #endif
 
     ULYSSES_ASSERT(devices != NULL, "CM4 board devices must be non NULL");
+
+    io_timer_init_cm4();
+    timestamp_set_source(io_timer_now_us);
 
     io_uart_stm32_init(&RADIO_RFD, &RADIO_RFD_CONFIG, &RADIO_RFD_DATA);
     devices->radio_rfd = &RADIO_RFD;

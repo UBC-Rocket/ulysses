@@ -14,10 +14,12 @@
 #include "i2c/stm32/i2c_stm32.h"
 #include "pwm/stm32/pwm_stm32.h"
 #include "spi/stm32/spi_stm32.h"
+#include "timer/timer.h"
 #include "uart/stm32/uart_stm32.h"
 
 #include "ulysses/io/board_cm7.h"
 #include "ulysses/lib/assert.h"
+#include "ulysses/lib/timestamp.h"
 
 #ifdef ULYSSES_DEBUG_LOG_ENABLE
 #include "SEGGER_RTT_Conf.h"
@@ -134,6 +136,9 @@ void io_board_init_cm7(struct io_board_devices_cm7 *devices)
 #endif
 
     ULYSSES_ASSERT(devices != NULL, "CM7 board devices must be non NULL");
+
+    io_timer_init_cm7(&htim5);
+    timestamp_set_source(io_timer_now_us);
 
     io_spi_stm32_init(&IMU1, &IMU1_CONFIG);
     devices->imu1 = &IMU1;

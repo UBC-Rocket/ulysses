@@ -1,6 +1,8 @@
 #ifndef ULYSSES_LIB_IPC
 #define ULYSSES_LIB_IPC
 
+#include <stdatomic.h>
+#include <stdbool.h>
 #include <stdint.h>
 
 /**
@@ -9,7 +11,8 @@
  * Add SPSC_RING_STORAGE(type, capacity) and SEQLOCK_STORAGE(type) members here.
  */
 struct ipc_shared {
-    uint32_t reserved; ///< Placeholder until channels are added (C11 forbids empty structs)
+    _Atomic uint32_t timer_half_wraps; ///< Completed monotonic timer half-wraps
+    _Atomic bool timer_ready;          ///< Set once the shared timestamp timer is started
 };
 
 #endif // ULYSSES_LIB_IPC
