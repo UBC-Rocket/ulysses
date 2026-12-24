@@ -164,6 +164,7 @@ Error_Handler();
   MX_UART4_Init();
   MX_UART5_Init();
   MX_UART7_Init();
+  MX_TIM5_Init();
   /* USER CODE BEGIN 2 */
   struct io_board_devices_cm7 io_devices;
   io_board_init_cm7(&io_devices);
