@@ -65,6 +65,8 @@ enum sm_status sm_context_init(struct sm_context *ctx, const struct sm_model *mo
 
 /**
  * @brief Processes an external event
+ *
+ * Must not be called within the state machine receiving the event.
  * 
  * @param ctx State machine receiving the event
  * @param event Event to dispatch
