@@ -58,6 +58,7 @@ enum sm_status sm_process_event(struct sm_context *ctx, const struct sm_event *e
 {
     ULYSSES_ASSERT(ctx != NULL, "Missing context");
     ULYSSES_ASSERT(ctx->model != NULL, "Context not initialized");
+    ULYSSES_ASSERT(event != NULL, "Must have event to process");
 
     enum sm_status status = SM_STATUS_OK;
 
@@ -75,6 +76,8 @@ enum sm_status sm_process_event(struct sm_context *ctx, const struct sm_event *e
 
         case SM_TRANSITION_TYPE_TO_STATE: {
             const struct sm_state *target = transition.args.to_state;
+
+            ULYSSES_ASSERT(target != NULL, "Must have transition target");
 
             if (source->exit != NULL) {
                 source->exit(ctx->user_data);
