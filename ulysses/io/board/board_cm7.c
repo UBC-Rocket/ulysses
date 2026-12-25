@@ -54,7 +54,7 @@ static io_spi_dev_t MAG;
 
 static const struct io_i2c_stm32_config BARO_CONFIG = {.hw_handle = &hi2c1};
 static io_i2c_bus_t BARO_BUS;
-static io_i2c_dev_t BARO = {.bus = &BARO_BUS, .addr = 0x46U};
+static io_i2c_dev_t BARO = {.bus = &BARO_BUS, .addr = 0x47U};
 
 static VL53L4CX_IO_t LIDAR = {
     .Init = CUSTOM_VL53L4CX_I2C_INIT,
