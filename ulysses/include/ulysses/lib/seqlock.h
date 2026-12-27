@@ -77,6 +77,7 @@ static inline void seqlock_internal_write(_Atomic uint32_t *seq, void *storage, 
                                           const void *value)
 {
     ULYSSES_ASSERT(seq != NULL, "seqlock must not be NULL");
+    ULYSSES_ASSERT(storage != NULL, "storage must not be NULL");
     ULYSSES_ASSERT(value != NULL, "seqlock value must not be NULL");
 
     uint32_t s = atomic_load_explicit(seq, memory_order_relaxed);
@@ -93,6 +94,7 @@ static inline enum uls_status seqlock_internal_try_read(const _Atomic uint32_t *
                                                         void *value)
 {
     ULYSSES_ASSERT(seq != NULL, "seqlock must not be NULL");
+    ULYSSES_ASSERT(storage != NULL, "storage must not be NULL");
     ULYSSES_ASSERT(value != NULL, "seqlock value must not be NULL");
 
     uint32_t s1 = atomic_load_explicit(seq, memory_order_acquire);
