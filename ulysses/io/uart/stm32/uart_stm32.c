@@ -206,11 +206,10 @@ static void stm32_character_match_handler(void *user_data)
 }
 
 // Sets the match character; the USART must be disabled to write ADD.
-static void configure_character_match(UART_HandleTypeDef *handle)
+static void configure_character_match(UART_HandleTypeDef *handle, const uint8_t match_character)
 {
     __HAL_UART_DISABLE(handle);
-    MODIFY_REG(handle->Instance->CR2, USART_CR2_ADD,
-               (uint32_t)IO_UART_STM32_MATCH_CHARACTER << USART_CR2_ADD_Pos);
+    MODIFY_REG(handle->Instance->CR2, USART_CR2_ADD, match_character << USART_CR2_ADD_Pos);
     __HAL_UART_ENABLE(handle);
 }
 
@@ -233,7 +232,7 @@ void io_uart_stm32_init(io_uart_dev_t *uart, const struct io_uart_stm32_config *
     io_irq_register(id, IO_IRQ_EVENT_ABORT_COMPLETE, stm32_abort_complete_handler, uart);
     if (config->receive_mode == IO_UART_CONTINUOUS) {
         io_irq_register(id, IO_IRQ_EVENT_CHARACTER_MATCH, stm32_character_match_handler, uart);
-        configure_character_match(config->hw_handle);
+        configure_character_match(config->hw_handle, config->match_character);
     }
     switch (config->async_mode) {
     case IO_UART_DMA:
