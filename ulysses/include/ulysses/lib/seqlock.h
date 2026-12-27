@@ -29,7 +29,8 @@
  *
  * @param[out] storage_ptr Pointer to a SEQLOCK_STORAGE(type)
  */
-#define SEQLOCK_INIT(storage_ptr) seqlock_internal_init(&(storage_ptr)->seq)
+#define SEQLOCK_INIT(storage_ptr) \
+    (seqlock_assert_nonnull(storage_ptr), seqlock_internal_init(&(storage_ptr)->seq))
 
 /**
  * @brief Wait-free single-writer snapshot write
@@ -40,10 +41,11 @@
  * @param[in,out] storage_ptr Pointer to a SEQLOCK_STORAGE(type)
  * @param value_ptr Pointer to the value to write
  */
-#define SEQLOCK_WRITE(storage_ptr, value_ptr)                          \
-    seqlock_internal_write(&(storage_ptr)->seq, &(storage_ptr)->value, \
-                           sizeof((storage_ptr)->value),               \
-                           (/* type-check */ 1 ? (value_ptr) : &(storage_ptr)->value))
+#define SEQLOCK_WRITE(storage_ptr, value_ptr)                           \
+    (seqlock_assert_nonnull(storage_ptr),                               \
+     seqlock_internal_write(&(storage_ptr)->seq, &(storage_ptr)->value, \
+                            sizeof((storage_ptr)->value),               \
+                            (/* type-check */ 1 ? (value_ptr) : &(storage_ptr)->value)))
 
 /**
  * @brief Non-blocking SWMR snapshot read
@@ -57,27 +59,29 @@
  * @retval ULS_STATUS_OK Consistent snapshot copied
  * @retval ULS_STATUS_BUSY Concurrent write detected
  */
-#define SEQLOCK_TRY_READ(storage_ptr, value_ptr)                          \
-    seqlock_internal_try_read(&(storage_ptr)->seq, &(storage_ptr)->value, \
-                              sizeof((storage_ptr)->value),               \
-                              (/* type-check */ 1 ? (value_ptr) : &(storage_ptr)->value))
+#define SEQLOCK_TRY_READ(storage_ptr, value_ptr)                           \
+    (seqlock_assert_nonnull(storage_ptr),                                  \
+     seqlock_internal_try_read(&(storage_ptr)->seq, &(storage_ptr)->value, \
+                               sizeof((storage_ptr)->value),               \
+                               (/* type-check */ 1 ? (value_ptr) : &(storage_ptr)->value)))
 
 /** @cond INTERNAL */
 
 // Internal implementation helpers; use SEQLOCK_INIT / SEQLOCK_WRITE / SEQLOCK_TRY_READ instead.
 
+static inline void seqlock_assert_nonnull(void *ptr)
+{
+    ULYSSES_ASSERT(ptr != NULL, "ptr must be non NULL");
+}
+
 static inline void seqlock_internal_init(_Atomic uint32_t *seq)
 {
-    ULYSSES_ASSERT(seq != NULL, "seqlock must not be NULL");
-
     atomic_store_explicit(seq, 0, memory_order_relaxed);
 }
 
 static inline void seqlock_internal_write(_Atomic uint32_t *seq, void *storage, size_t size,
                                           const void *value)
 {
-    ULYSSES_ASSERT(seq != NULL, "seqlock must not be NULL");
-    ULYSSES_ASSERT(storage != NULL, "storage must not be NULL");
     ULYSSES_ASSERT(value != NULL, "seqlock value must not be NULL");
 
     uint32_t s = atomic_load_explicit(seq, memory_order_relaxed);
@@ -93,8 +97,6 @@ static inline enum uls_status seqlock_internal_try_read(const _Atomic uint32_t *
                                                         const void *storage, size_t size,
                                                         void *value)
 {
-    ULYSSES_ASSERT(seq != NULL, "seqlock must not be NULL");
-    ULYSSES_ASSERT(storage != NULL, "storage must not be NULL");
     ULYSSES_ASSERT(value != NULL, "seqlock value must not be NULL");
 
     uint32_t s1 = atomic_load_explicit(seq, memory_order_acquire);
