@@ -84,7 +84,8 @@ void io_uart_stm32_transmit_complete_dma(void *user_data)
 
     // on error, defer notification until abort completes
     if (HAL_DMA_GetError(config->hw_handle->hdmatx) == HAL_DMA_ERROR_NONE &&
-        !io_uart_stm32_dma_abort_pending(config)) {
+        !io_uart_stm32_dma_abort_pending(config))
+    {
         io_uart_stm32_finish_transmit(uart, ULS_STATUS_OK);
     }
 }
@@ -102,7 +103,8 @@ void io_uart_stm32_receive_complete_dma(void *user_data)
 
     // on error, defer notification until abort completes
     if (HAL_DMA_GetError(config->hw_handle->hdmarx) == HAL_DMA_ERROR_NONE &&
-        !io_uart_stm32_dma_abort_pending(config)) {
+        !io_uart_stm32_dma_abort_pending(config))
+    {
         io_uart_stm32_finish_receive(uart, ULS_STATUS_OK);
     }
 }
