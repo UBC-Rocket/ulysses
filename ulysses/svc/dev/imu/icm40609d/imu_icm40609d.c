@@ -1,6 +1,6 @@
 #include "imu_icm40609d.h"
 #include "dev/imu/imu.h"
-#include "ulysses/conversion.h"
+#include "ulysses/lib/conversion.h"
 #include "ulysses/io/delay.h"
 #include "ulysses/io/spi.h"
 #include "ulysses/status.h"

@@ -4,7 +4,7 @@
 
 #include "ulysses/lib/bdshot/protocol.h"
 
-#include "ulysses/conversion.h"
+#include "ulysses/lib/conversion.h"
 #include "ulysses/lib/assert.h"
 
 #define GCR_SYMBOL_MASK (0x1F)
