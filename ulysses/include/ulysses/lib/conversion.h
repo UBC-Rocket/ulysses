@@ -1,5 +1,5 @@
-#ifndef ULYSSES_CONVERSION
-#define ULYSSES_CONVERSION
+#ifndef ULYSSES_LIB_CONVERSION
+#define ULYSSES_LIB_CONVERSION
 
 #include <stddef.h>
 #include "ulysses/lib/math.h"
@@ -28,4 +28,4 @@ static inline float deg_to_rad(float degrees)
     return degrees * (PI / 180.0f);
 }
 
-#endif // ULYSSES_CONVERSION
+#endif // ULYSSES_LIB_CONVERSION

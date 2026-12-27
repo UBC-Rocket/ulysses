@@ -19,6 +19,11 @@
 #include "ulysses/io/board_cm7.h"
 #include "ulysses/lib/assert.h"
 
+#ifdef ULYSSES_DEBUG_LOG_ENABLE
+#include "SEGGER_RTT_Conf.h"
+#include "log/log_rtt.h"
+#endif
+
 static const struct io_spi_stm32_config IMU1_CONFIG = {
     .hw_handle = &hspi1,
     .cs_port = IMU1_NSS_GPIO_Port,
@@ -49,7 +54,7 @@ static io_spi_dev_t MAG;
 
 static const struct io_i2c_stm32_config BARO_CONFIG = {.hw_handle = &hi2c1};
 static io_i2c_bus_t BARO_BUS;
-static io_i2c_dev_t BARO = {.bus = &BARO_BUS, .addr = 0x46U};
+static io_i2c_dev_t BARO = {.bus = &BARO_BUS, .addr = 0x47U};
 
 static VL53L4CX_IO_t LIDAR = {
     .Init = CUSTOM_VL53L4CX_I2C_INIT,
@@ -123,6 +128,11 @@ static io_gpio_dev_t GATE_DRIVER2_ENABLE;
 
 void io_board_init_cm7(struct io_board_devices_cm7 *devices)
 {
+#ifdef ULYSSES_DEBUG_LOG_ENABLE
+    io_log_set_channel(RTT_CHANNEL_CM7);
+    log_set_handler(io_log_handler);
+#endif
+
     ULYSSES_ASSERT(devices != NULL, "CM7 board devices must be non NULL");
 
     io_spi_stm32_init(&IMU1, &IMU1_CONFIG);
