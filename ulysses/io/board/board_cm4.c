@@ -13,6 +13,7 @@
 #include "i2c/i2c_bus.h" // IWYU pragma: keep
 #include "i2c/i2c_dev.h" // IWYU pragma: keep
 #include "i2c/stm32/i2c_stm32.h"
+#include "ipc/ipc.h"
 #include "spi/stm32/spi_stm32.h"
 #include "uart/stm32/uart_stm32.h"
 
@@ -166,6 +167,8 @@ void io_board_init_cm4(struct io_board_devices_cm4 *devices)
 #endif
 
     ULYSSES_ASSERT(devices != NULL, "CM4 board devices must be non NULL");
+
+    devices->ipc = io_ipc_get_shared();
 
     io_uart_stm32_init(&RADIO_RFD, &RADIO_RFD_CONFIG, &RADIO_RFD_DATA);
     devices->radio_rfd = &RADIO_RFD;

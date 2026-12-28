@@ -31,6 +31,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "ulysses/io/board_cm7.h"
+#include "ulysses/io/ipc.h"
 #include "SEGGER_RTT.h"
 /* USER CODE END Includes */
 
@@ -121,7 +122,7 @@ int main(void)
   HAL_Init();
 
   /* USER CODE BEGIN Init */
-
+  io_ipc_init_cm7();
   /* USER CODE END Init */
 
   /* Configure the system clock */
