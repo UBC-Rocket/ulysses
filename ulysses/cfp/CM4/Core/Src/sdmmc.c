@@ -22,6 +22,21 @@
 
 /* USER CODE BEGIN 0 */
 
+#include <stdbool.h>
+
+static inline bool sd_card_is_present(void)
+{
+  return HAL_GPIO_ReadPin(SD_CARD_DETECT_GPIO_Port, SD_CARD_DETECT_Pin) == GPIO_PIN_RESET;
+}
+
+static void sdmmc_init_error_handler(void)
+{
+  if (sd_card_is_present())
+  {
+    Error_Handler();
+  }
+}
+
 /* USER CODE END 0 */
 
 SD_HandleTypeDef hsd2;
@@ -37,6 +52,13 @@ void MX_SDMMC2_SD_Init(void)
 
   /* USER CODE BEGIN SDMMC2_Init 1 */
 
+// HACK: Skip the error handler if the SD HAL fails to init because there
+//       isn't an SD card inserted, since the SD card isn't critical.
+//       Must do this hack since we want to run the block of code
+//       for populating the SDMMC init args, in case we want to re-init HAL
+//       when the firmware is already running.
+#define Error_Handler sdmmc_init_error_handler
+
   /* USER CODE END SDMMC2_Init 1 */
   hsd2.Instance = SDMMC2;
   hsd2.Init.ClockEdge = SDMMC_CLOCK_EDGE_RISING;
@@ -49,6 +71,8 @@ void MX_SDMMC2_SD_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN SDMMC2_Init 2 */
+
+#undef Error_Handler
 
   /* USER CODE END SDMMC2_Init 2 */
 
