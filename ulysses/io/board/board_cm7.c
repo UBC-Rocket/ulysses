@@ -140,7 +140,7 @@ void io_board_init_cm7(struct io_board_devices_cm7 *devices)
 
     devices->ipc = io_ipc_get_shared();
 
-    io_timer_init_cm7(&htim5);
+    io_timer_init_cm7(&htim5, &devices->ipc->timer);
     timestamp_set_source(io_timer_now_us);
 
     io_spi_stm32_init(&IMU1, &IMU1_CONFIG);

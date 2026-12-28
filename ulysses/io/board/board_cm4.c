@@ -172,7 +172,7 @@ void io_board_init_cm4(struct io_board_devices_cm4 *devices)
 
     devices->ipc = io_ipc_get_shared();
 
-    io_timer_init_cm4();
+    io_timer_init_cm4(&devices->ipc->timer);
     timestamp_set_source(io_timer_now_us);
 
     io_uart_stm32_init(&RADIO_RFD, &RADIO_RFD_CONFIG, &RADIO_RFD_DATA);
