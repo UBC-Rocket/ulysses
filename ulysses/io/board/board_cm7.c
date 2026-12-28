@@ -12,6 +12,7 @@
 #include "i2c/i2c_bus.h" // IWYU pragma: keep
 #include "i2c/i2c_dev.h" // IWYU pragma: keep
 #include "i2c/stm32/i2c_stm32.h"
+#include "ipc/ipc.h"
 #include "pwm/stm32/pwm_stm32.h"
 #include "spi/stm32/spi_stm32.h"
 #include "uart/stm32/uart_stm32.h"
@@ -134,6 +135,8 @@ void io_board_init_cm7(struct io_board_devices_cm7 *devices)
 #endif
 
     ULYSSES_ASSERT(devices != NULL, "CM7 board devices must be non NULL");
+
+    devices->ipc = io_ipc_get_shared();
 
     io_spi_stm32_init(&IMU1, &IMU1_CONFIG);
     devices->imu1 = &IMU1;
