@@ -223,6 +223,13 @@ SECTIONS
     . = ALIGN(8);
   } >RAM
 
+  .ipc ORIGIN(SRAM4) (NOLOAD) :
+  {
+    . = ALIGN(32);
+    KEEP(*(.ipc))
+    . = ALIGN(32);
+  } >SRAM4
+
   .rtt.cb ORIGIN(RTT_CB) (NOLOAD) :
   {
     KEEP(*(.rtt.cb))

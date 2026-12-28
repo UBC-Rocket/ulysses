@@ -27,3 +27,4 @@ if(ULYSSES_BUILD_CONTEXT STREQUAL "CM7")
 endif()
 
 add_subdirectory(third_party)
+add_subdirectory(sm)
