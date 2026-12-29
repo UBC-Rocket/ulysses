@@ -57,4 +57,17 @@ void io_irq_exti_register(uint8_t line, io_irq_handler_t handler, void *user_dat
  */
 void io_irq_exti_signal(uint8_t line);
 
+/**
+ * @brief Registers a transfer-complete handler for a standalone DMA stream
+ *
+ * For DMA streams driven directly with `HAL_DMA_Start_IT()`, not peripheral-managed
+ * DMA (e.g. `HAL_UART_*_DMA`). The handler runs in ISR context.
+ *
+ * @param[in,out] dma_handle Platform DMA handle (on STM32, an initialized, idle
+ *                           `DMA_HandleTypeDef *`)
+ * @param handler Function to call when a transfer completes
+ * @param user_data Data to be passed to the handler
+ */
+void io_irq_dma_register(void *dma_handle, io_irq_handler_t handler, void *user_data);
+
 #endif // ULYSSES_IO_IRQ

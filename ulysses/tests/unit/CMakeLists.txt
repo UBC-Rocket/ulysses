@@ -52,5 +52,6 @@ function(add_unity_test)
 endfunction()
 
 add_subdirectory(example)
+add_subdirectory(io)
 add_subdirectory(lib)
 add_subdirectory(svc)
