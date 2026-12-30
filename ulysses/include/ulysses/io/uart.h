@@ -136,9 +136,11 @@ enum uls_status io_uart_receive_async(const io_uart_dev_t *uart, uint8_t *data, 
 /**
  * @brief Starts continuous reception
  *
- * @param uart Initialized UART object in continuous receive mode
+ * DMA mode only.
+ *
+ * @param uart Initialized UART object in DMA mode and continuous receive mode
  * @param[out] data Buffer to store received data
- * @param length Buffer capacity in bytes
+ * @param length Buffer capacity in bytes, greater than 0
  *
  * @retval ULS_STATUS_OK The continuous receive was started
  * @retval ULS_STATUS_BUSY A receive is already in progress

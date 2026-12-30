@@ -138,7 +138,6 @@ static const struct io_uart_ops stm32_irq_ops = {
     .receive = stm32_receive_blocking,
     .transmit_async = io_uart_stm32_transmit_irq,
     .receive_async = io_uart_stm32_receive_irq,
-    .receive_continuous = io_uart_stm32_receive_continuous_irq,
 };
 
 void io_uart_stm32_finish_transmit(const io_uart_dev_t *uart, enum uls_status status)

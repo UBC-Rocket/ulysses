@@ -55,17 +55,6 @@ enum uls_status io_uart_stm32_receive_irq(const io_uart_dev_t *uart, uint8_t *da
     return start_receive_irq(uart, data, length);
 }
 
-enum uls_status io_uart_stm32_receive_continuous_irq(const io_uart_dev_t *uart, uint8_t *data,
-                                                     uint16_t length)
-{
-    const struct io_uart_stm32_config *config = uart->config;
-    ULYSSES_ASSERT(config->receive_mode == IO_UART_CONTINUOUS,
-                   "uart must be in continuous receive mode");
-
-    // TODO: rearm IRQ receive before notifying the user
-    return start_receive_irq(uart, data, length);
-}
-
 void io_uart_stm32_transmit_complete_irq(void *user_data)
 {
     const io_uart_dev_t *uart = (const io_uart_dev_t *)user_data;

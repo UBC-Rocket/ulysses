@@ -58,7 +58,10 @@ enum uls_status io_uart_receive_continuous(const io_uart_dev_t *uart, uint8_t *d
                                            uint16_t length)
 {
     assert_not_null(uart);
-    ULYSSES_ASSERT(length == 0 || data != NULL, "uart data must not be NULL for nonzero length");
+    ULYSSES_ASSERT(data != NULL, "uart data must not be NULL");
+    ULYSSES_ASSERT(length > 0, "uart length must be greater than 0");
+    ULYSSES_ASSERT(uart->ops->receive_continuous != NULL,
+                   "uart does not support continuous receive");
     return uart->ops->receive_continuous(uart, data, length);
 }
 
