@@ -74,8 +74,9 @@ static io_pwm_dev_t BUZZER;
 static struct io_uart_stm32_data GNSS_DATA;
 static const struct io_uart_stm32_config GNSS_CONFIG = {
     .hw_handle = &huart3,
-    .async_mode = IO_UART_IRQ,
+    .async_mode = IO_UART_DMA,
     .receive_mode = IO_UART_CONTINUOUS,
+    .match_character = '\n',
 };
 static io_uart_dev_t GNSS;
 
