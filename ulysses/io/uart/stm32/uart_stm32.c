@@ -238,6 +238,10 @@ void io_uart_stm32_init(io_uart_dev_t *uart, const struct io_uart_stm32_config *
     }
     switch (config->async_mode) {
     case IO_UART_DMA:
+        ULYSSES_ASSERT(config->receive_mode != IO_UART_CONTINUOUS ||
+                           (config->hw_handle->hdmarx != NULL &&
+                            config->hw_handle->hdmarx->Init.Mode == DMA_CIRCULAR),
+                       "continuous receive requires a circular receive DMA");
         uart->ops = &stm32_dma_ops;
         io_irq_register(id, IO_IRQ_EVENT_TX_COMPLETE, io_uart_stm32_transmit_complete_dma, uart);
         io_irq_register(id, IO_IRQ_EVENT_RX_COMPLETE, io_uart_stm32_receive_complete_dma, uart);
