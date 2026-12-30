@@ -205,11 +205,14 @@ static void stm32_character_match_handler(void *user_data)
     }
 }
 
-// Sets the match character; the USART must be disabled to write ADD.
-static void configure_character_match(UART_HandleTypeDef *handle, const uint8_t match_character)
+// Sets the match character; the USART must be disabled to write ADD. ADDM7 makes all 8 bits of
+// ADD compare, not only the low 4. UART_IT_CM stays off: HAL_UART_IRQHandler never clears CMF, so
+// the USER CODE block of the USART IRQ handler must clear CMF and call io_irq_signal() first.
+static void configure_character_match(UART_HandleTypeDef *handle, uint8_t match_character)
 {
     __HAL_UART_DISABLE(handle);
-    MODIFY_REG(handle->Instance->CR2, USART_CR2_ADD, match_character << USART_CR2_ADD_Pos);
+    MODIFY_REG(handle->Instance->CR2, USART_CR2_ADD | USART_CR2_ADDM7,
+               ((uint32_t)match_character << USART_CR2_ADD_Pos) | USART_CR2_ADDM7);
     __HAL_UART_ENABLE(handle);
 }
 
