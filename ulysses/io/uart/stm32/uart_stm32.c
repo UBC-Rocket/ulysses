@@ -138,7 +138,6 @@ static const struct io_uart_ops stm32_irq_ops = {
     .receive = stm32_receive_blocking,
     .transmit_async = io_uart_stm32_transmit_irq,
     .receive_async = io_uart_stm32_receive_irq,
-    .receive_continuous = io_uart_stm32_receive_continuous_irq,
 };
 
 void io_uart_stm32_finish_transmit(const io_uart_dev_t *uart, enum uls_status status)
@@ -205,11 +204,14 @@ static void stm32_character_match_handler(void *user_data)
     }
 }
 
-// Sets the match character; the USART must be disabled to write ADD.
-static void configure_character_match(UART_HandleTypeDef *handle, const uint8_t match_character)
+// Sets the match character; the USART must be disabled to write ADD. ADDM7 makes all 8 bits of
+// ADD compare, not only the low 4. UART_IT_CM stays off: HAL_UART_IRQHandler never clears CMF, so
+// the USER CODE block of the USART IRQ handler must clear CMF and call io_irq_signal() first.
+static void configure_character_match(UART_HandleTypeDef *handle, uint8_t match_character)
 {
     __HAL_UART_DISABLE(handle);
-    MODIFY_REG(handle->Instance->CR2, USART_CR2_ADD, match_character << USART_CR2_ADD_Pos);
+    MODIFY_REG(handle->Instance->CR2, USART_CR2_ADD | USART_CR2_ADDM7,
+               ((uint32_t)match_character << USART_CR2_ADD_Pos) | USART_CR2_ADDM7);
     __HAL_UART_ENABLE(handle);
 }
 
@@ -236,6 +238,10 @@ void io_uart_stm32_init(io_uart_dev_t *uart, const struct io_uart_stm32_config *
     }
     switch (config->async_mode) {
     case IO_UART_DMA:
+        ULYSSES_ASSERT(config->receive_mode != IO_UART_CONTINUOUS ||
+                           (config->hw_handle->hdmarx != NULL &&
+                            config->hw_handle->hdmarx->Init.Mode == DMA_CIRCULAR),
+                       "continuous receive requires a circular receive DMA");
         uart->ops = &stm32_dma_ops;
         io_irq_register(id, IO_IRQ_EVENT_TX_COMPLETE, io_uart_stm32_transmit_complete_dma, uart);
         io_irq_register(id, IO_IRQ_EVENT_RX_COMPLETE, io_uart_stm32_receive_complete_dma, uart);
