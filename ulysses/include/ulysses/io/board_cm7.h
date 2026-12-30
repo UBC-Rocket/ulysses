@@ -9,9 +9,12 @@
 #include "ulysses/io/pwm.h"
 #include "ulysses/io/spi.h"
 #include "ulysses/io/uart.h"
+#include "ulysses/lib/ipc.h"
 #include "vl53l4cx.h"
 
 struct io_board_devices_cm7 {
+    struct ipc_shared *ipc;
+
     io_spi_dev_t *imu1;
     io_spi_dev_t *imu2;
     io_spi_dev_t *imu3;

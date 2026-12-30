@@ -8,8 +8,11 @@
 #include "ulysses/io/pwm.h"
 #include "ulysses/io/spi.h"
 #include "ulysses/io/uart.h"
+#include "ulysses/lib/ipc.h"
 
 struct io_board_devices_cm4 {
+    struct ipc_shared *ipc;
+
     io_uart_dev_t *radio_rfd;
     io_spi_dev_t *radio_custom;
     io_gpio_dev_t *radio_reset;      ///< Active low
