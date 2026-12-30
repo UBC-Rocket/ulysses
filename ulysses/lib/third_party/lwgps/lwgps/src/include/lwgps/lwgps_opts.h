@@ -46,5 +46,6 @@
 #define LWGPS_CFG_STATEMENT_PUBX   0
 #define LWGPS_CFG_DISTANCE_BEARING 0
 #define LWGPS_CFG_CRC              1
+#define LWGPS_CFG_STATUS           1
 
 #endif /* LWGPS_OPTS_HDR_H */

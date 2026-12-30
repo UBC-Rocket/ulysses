@@ -33,7 +33,7 @@ static lwgps_t gps;
 
 static void process(const char *sentence)
 {
-    lwgps_process(&gps, sentence, strlen(sentence));
+    lwgps_process(&gps, sentence, strlen(sentence), NULL);
 }
 
 // Unity double support is disabled, so compare the difference as a float to keep precision
@@ -129,10 +129,10 @@ void test_sentence_split_across_calls(void)
     // split inside the longitude field
     const size_t split = 35;
 
-    lwgps_process(&gps, GGA_STANDALONE, split);
+    lwgps_process(&gps, GGA_STANDALONE, split, NULL);
     TEST_ASSERT_EQUAL_UINT8(0, gps.fix);
 
-    lwgps_process(&gps, &GGA_STANDALONE[split], strlen(GGA_STANDALONE) - split);
+    lwgps_process(&gps, &GGA_STANDALONE[split], strlen(GGA_STANDALONE) - split, NULL);
     TEST_ASSERT_EQUAL_UINT8(1, gps.fix);
     assert_double_within(DEGREE_TOLERANCE, LONGITUDE, gps.longitude);
 }
