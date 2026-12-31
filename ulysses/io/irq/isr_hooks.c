@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "stm32h7xx_hal.h"
+#include "stm32h7xx_it.h"
 
 #include "ulysses/io/irq.h"
 #include "ulysses/lib/assert.h"
@@ -104,4 +105,10 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 void HAL_UART_AbortCpltCallback(UART_HandleTypeDef *huart)
 {
     io_irq_signal(IO_IRQ_HAL_HANDLE_TO_ID(huart), IO_IRQ_EVENT_ABORT_COMPLETE);
+}
+
+// Invoked from stm32h7xx_it.c (HAL_UART_IRQHandler does not handle CMF)
+void UART_CharMatchCallback(UART_HandleTypeDef *huart)
+{
+    io_irq_signal(IO_IRQ_HAL_HANDLE_TO_ID(huart), IO_IRQ_EVENT_CHARACTER_MATCH);
 }
