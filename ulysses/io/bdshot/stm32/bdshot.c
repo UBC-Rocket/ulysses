@@ -454,9 +454,7 @@ void io_bdshot_stm32_init(io_bdshot_t *bdshot, const struct io_bdshot_stm32_conf
 
         data->active_dma_mask |= hal_get_tim_channel_dma_src(channel_config->timer_channel);
 
-        io_irq_register(IO_IRQ_HAL_HANDLE_TO_ID(channel_config->dma),
-                        IO_IRQ_EVENT_TRANSFER_COMPLETE, on_dma_transfer_complete_isr,
-                        (void *)channel_data);
+        io_irq_dma_register(channel_config->dma, on_dma_transfer_complete_isr, channel_data);
     }
 
     bdshot->data = data;
