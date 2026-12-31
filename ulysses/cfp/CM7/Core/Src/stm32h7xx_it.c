@@ -51,7 +51,20 @@
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+__weak void UART_CharMatchCallback(UART_HandleTypeDef *huart)
+{
+  UNUSED(huart);
+}
 
+static void handle_uart_character_match(UART_HandleTypeDef *huart)
+{
+  if (__HAL_UART_GET_FLAG(huart, UART_FLAG_CMF) &&
+      __HAL_UART_GET_IT_SOURCE(huart, UART_IT_CM))
+  {
+    __HAL_UART_CLEAR_FLAG(huart, UART_CLEAR_CMF);
+    UART_CharMatchCallback(huart);
+  }
+}
 /* USER CODE END 0 */
 
 /* External variables --------------------------------------------------------*/
@@ -500,7 +513,7 @@ void UART4_IRQHandler(void)
   /* USER CODE END UART4_IRQn 0 */
   HAL_UART_IRQHandler(&huart4);
   /* USER CODE BEGIN UART4_IRQn 1 */
-
+  handle_uart_character_match(&huart4);
   /* USER CODE END UART4_IRQn 1 */
 }
 
@@ -514,7 +527,7 @@ void UART5_IRQHandler(void)
   /* USER CODE END UART5_IRQn 0 */
   HAL_UART_IRQHandler(&huart5);
   /* USER CODE BEGIN UART5_IRQn 1 */
-
+  handle_uart_character_match(&huart5);
   /* USER CODE END UART5_IRQn 1 */
 }
 
@@ -598,7 +611,7 @@ void UART7_IRQHandler(void)
   /* USER CODE END UART7_IRQn 0 */
   HAL_UART_IRQHandler(&huart7);
   /* USER CODE BEGIN UART7_IRQn 1 */
-
+  handle_uart_character_match(&huart7);
   /* USER CODE END UART7_IRQn 1 */
 }
 
