@@ -23,7 +23,7 @@ typedef void (*io_irq_handler_t)(void *user_data);
  * @brief Registers a handler for an interrupt request
  *
  * The handler runs in ISR context.
- * 
+ *
  * @param id Identifier of the interrupt request source
  * @param event Event associated with the interrupt request
  * @param handler Function to be called when receiving an interrupt request
@@ -34,7 +34,7 @@ void io_irq_register(uint64_t id, enum io_irq_event event, io_irq_handler_t hand
 
 /**
  * @brief Signals that an interrupt has occurred
- * 
+ *
  * @param id Identifier of the interrupt request source
  * @param event Event associated with the interrupt request
  */
