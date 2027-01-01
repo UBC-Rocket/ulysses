@@ -14,6 +14,7 @@ target_sources(ulysses_lib
         assert/default_handler.c
         bdshot/frame.c
         checksum/crc16.c
+        cobs/cobs.c
         dynamixel/protocol2/parameters.c
         dynamixel/protocol2/packet.c
         timestamp/timestamp.c

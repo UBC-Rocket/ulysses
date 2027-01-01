@@ -44,6 +44,15 @@ add_unity_test(
 )
 
 add_unity_test(
+    NAME "cobs"
+    SOURCES
+        cobs/test_cobs.c
+    LIBRARIES
+        ulysses_lib
+        ulysses_public_headers
+)
+
+add_unity_test(
     NAME "buffer"
     SOURCES
         buffer/test_buffer.c
