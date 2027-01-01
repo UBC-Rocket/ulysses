@@ -32,6 +32,7 @@ static const struct io_uart_stm32_config RADIO_RFD_CONFIG = {
     .hw_handle = &huart1,
     .async_mode = IO_UART_IRQ,
     .receive_mode = IO_UART_CONTINUOUS,
+    .match_character = '\n',
 };
 static io_uart_dev_t RADIO_RFD;
 

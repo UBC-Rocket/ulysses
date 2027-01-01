@@ -74,3 +74,20 @@ uint16_t checksum_crc16_umts(const uint8_t *data, uint32_t length)
 
     return crc;
 }
+
+uint16_t checksum_crc16_ccitt_false(const uint8_t *data, uint32_t length)
+{
+    ULYSSES_ASSERT(data != NULL || length == 0, "Data must be non NULL when length is nonzero");
+
+    uint16_t crc = 0xFFFF;
+
+    while (length--) {
+        uint32_t feedback = (crc >> 8) ^ *data++;
+
+        feedback ^= feedback >> 4;
+
+        crc = (crc << 8) ^ (feedback << 12) ^ (feedback << 5) ^ feedback;
+    }
+
+    return crc;
+}
