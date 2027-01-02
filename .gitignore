@@ -1,4 +1,4 @@
-# Clangd
+# Caches (clangd, pyOCD packs)
 .cache/
 compile_commands.json
 

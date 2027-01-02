@@ -33,7 +33,17 @@
             ],
             "svdFile": "${workspaceFolder}/tools/debugger/svd/STM32H745_CM7.svd",
             "servertype": "pyocd",
+            "linux": {
+                "serverpath": "${workspaceFolder}/.venv/bin/pyocd"
+            },
+            "osx": {
+                "serverpath": "${workspaceFolder}/.venv/bin/pyocd"
+            },
+            "windows": {
+                "serverpath": "${workspaceFolder}/.venv/Scripts/pyocd.exe"
+            },
             "targetId": "stm32h745zitx",
+            "cmsisPack": "${workspaceFolder}/.cache/packs/Keil.STM32H7xx_DFP.4.1.3.pack",
             "numberOfProcessors": 2,
             "targetProcessor": 0,
             "breakAfterReset": true,
@@ -63,8 +73,27 @@
                 "-O",
                 "pack.debug_sequences.debugvars=DbgMCU_CR |= 0x38;", // Ensure D2 is always debuggable
                 "--script",
-                "${workspaceFolder}/tools/debugger/pyocd/pyocd_fix_cm7_flash.py",
+                "${workspaceFolder}/tools/debugger/pyocd/pyocd_fix_cm7_flash.py"
             ],
+            "rttConfig": {
+                "enabled": true,
+                "processorName": "CM7",
+                "address": "auto",
+                "searchSize": 128,
+                "clearSearch": true,
+                "decoders": [
+                    {
+                        "label": "RTT CM7",
+                        "port": 0,
+                        "type": "console"
+                    },
+                    {
+                        "label": "RTT CM4",
+                        "port": 1,
+                        "type": "console"
+                    }
+                ]
+            },
             "chainedConfigurations": {
                 "enabled": true,
                 "waitOnEvent": "postInit",
@@ -108,7 +137,17 @@
             ],
             "svdFile": "${workspaceFolder}/tools/debugger/svd/STM32H745_CM7.svd",
             "servertype": "pyocd",
+            "linux": {
+                "serverpath": "${workspaceFolder}/.venv/bin/pyocd"
+            },
+            "osx": {
+                "serverpath": "${workspaceFolder}/.venv/bin/pyocd"
+            },
+            "windows": {
+                "serverpath": "${workspaceFolder}/.venv/Scripts/pyocd.exe"
+            },
             "targetId": "stm32h745zitx",
+            "cmsisPack": "${workspaceFolder}/.cache/packs/Keil.STM32H7xx_DFP.4.1.3.pack",
             "numberOfProcessors": 2,
             "targetProcessor": 0,
             // Cannot be postAttachCommands, it breaks GDB and prevents halting the program
@@ -117,6 +156,25 @@
                 "continue"
             ],
             "showDevDebugOutput": "raw",
+            "rttConfig": {
+                "enabled": true,
+                "processorName": "CM7",
+                "address": "auto",
+                "searchSize": 128,
+                "clearSearch": false,
+                "decoders": [
+                    {
+                        "label": "RTT CM7",
+                        "port": 0,
+                        "type": "console"
+                    },
+                    {
+                        "label": "RTT CM4",
+                        "port": 1,
+                        "type": "console"
+                    }
+                ]
+            },
             "chainedConfigurations": {
                 "enabled": true,
                 "waitOnEvent": "postInit",
@@ -152,6 +210,6 @@
             "presentation": {
                 "hidden": true
             }
-        },
+        }
     ]
 }
