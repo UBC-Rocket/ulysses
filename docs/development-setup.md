@@ -20,9 +20,8 @@ building the Ulysses firmware.
     - [Installing VS Code](#installing-vs-code)
     - [Installing extensions](#installing-extensions)
   - [Adding debugging support to VS Code](#adding-debugging-support-to-vs-code)
-    - [Installing pyOCD](#installing-pyocd)
+    - [Setting up pyOCD and MCU support](#setting-up-pyocd-and-mcu-support)
     - [Fixing pyOCD USB permissions for Linux](#fixing-pyocd-usb-permissions-for-linux)
-    - [Adding MCU support to pyOCD](#adding-mcu-support-to-pyocd)
   - [Optional tools](#optional-tools)
     - [Installing STM32CubeMX](#installing-stm32cubemx)
 
@@ -125,6 +124,8 @@ Install [uv][uv_package_manager] and make sure it is on your PATH before configu
 the build. CMake automatically runs each generator when its build-directory stamp is missing or
 its Python inputs are added, modified, or removed.
 
+[uv_package_manager]: https://docs.astral.sh/uv/
+
 ## Setting up VS Code
 
 > [!note]
@@ -146,11 +147,23 @@ Follow the steps provided by the official guide on
 ### Installing extensions
 
 > [!important]
-> The Cortex-Debug (`marus25.cortex-debug`) extension on the VSCode marketplace is outdated.
-> Please download the latest pre-release for the extension from their
-> [release page][cortex_debug_release_page]. To install this extension,
-> see the following [VSCode guide for installing VSIX][vscode_install_vsix].
-> The minimum version you must be on is `1.13.0-pre10`.
+> The Cortex-Debug (`marus25.cortex-debug`) extension on the VS Code marketplace is outdated
+> and does not support SEGGER RTT over pyOCD.
+> For pyOCD RTT support, build and install the VSIX from the
+> [`dev/pyocd-rtt-support` branch of `Random121/cortex-debug`][cortex_debug_rtt_fork]
+> (requires Node.js/npm):
+>
+> ```shell
+> git clone -b dev/pyocd-rtt-support https://github.com/Random121/cortex-debug
+> cd cortex-debug
+> npm install
+> npx @vscode/vsce package -o cortex-debug.vsix
+> code --install-extension cortex-debug.vsix --force
+> ```
+>
+> If you do not need RTT, you can instead install at least `1.13.0-pre10` from the upstream
+> [release page][cortex_debug_release_page]. See the
+> [VS Code guide for installing VSIX][vscode_install_vsix] for manual UI installation.
 
 At minimum, you should have the following VSCode extensions installed
 
@@ -167,6 +180,7 @@ extensions that support a JSON compilation database may also work, as every CMak
 will create a compilation database at the root of the project workspace.
 
 [cortex_debug_release_page]: https://github.com/Marus/cortex-debug/releases
+[cortex_debug_rtt_fork]: https://github.com/Random121/cortex-debug/tree/dev/pyocd-rtt-support
 [vscode_install_vsix]: https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_install-from-a-vsix
 
 ## Adding debugging support to VS Code
@@ -174,31 +188,19 @@ will create a compilation database at the root of the project workspace.
 This section will describe how to setup remote debugging support in VS Code for
 the firmware.
 
-### Installing pyOCD
+### Setting up pyOCD and MCU support
 
-pyOCD is a Python command line tool that provides a bunch of debugging functionality
-for Arm Cortex MCUs. It is similar to tools like OpenOCD and J-Link.
-
-Importantly for us, it provides a GDB server that allows us to debug the MCU over a
-console or GUI debugger.
-
-pyOCD provides an [official install guide][pyocd_install_guide] that you should follow.
-It officially lists `pip` and `pipx` as the package installer you should use for the 
-tool. However, I would also recommend you consider package managers like [uv][uv_package_manager].
-If you are using `uv`, you can install pyOCD using the command
+pyOCD provides the GDB server and SEGGER RTT server used by VS Code. Both pyOCD (pinned in
+`pyproject.toml` / `uv.lock`) and the `STM32H745ZIT6` CMSIS Device Family Pack (cached under
+`.cache/packs/` and verified by SHA-256) are set up in a single [uv][uv_package_manager] command
+from the repository root:
 
 ```shell
-uv tool install pyocd
+uv run --locked --group debug python tools/debugger/setup_pyocd.py
 ```
 
-To verify that you installed pyOCD correctly, run the following command
-
-```shell
-pyocd --version
-```
-
-[pyocd_install_guide]: https://pyocd.io/docs/installing.html
-[uv_package_manager]: https://docs.astral.sh/uv/
+The VS Code launch configurations automatically use `.venv`'s pyOCD binary and the cached pack,
+and open SEGGER RTT terminals for both CM7 and CM4 when starting `Launch Debug` or `Attach Debug`.
 
 ### Fixing pyOCD USB permissions for Linux
 
@@ -209,60 +211,17 @@ pyocd --version
 
 As a rule of thumb, **do not run pyOCD with sudo privileges**.
 
-Follow the official pyOCD installation guide for setting up udev rules.
-They have provided an official set of rules that you can use to get support
-for your specific debug probe.
-
-### Adding MCU support to pyOCD
-
-For detailed information about pyOCD support for various targets, see the official
-[target support documentation][pyocd_target_support].
-
-pyOCD has builtin support for a set of MCUs. You can list all the supported builtin
-targets using
+Download the rules for your debug probe from the [pyOCD udev rules][pyocd_udev_rules] (see also
+the [pyOCD installation guide][pyocd_install_guide]), copy them into `/etc/udev/rules.d/`, reload
+udev, and replug your probe:
 
 ```shell
-pyocd list --targets -s builtin
+sudo cp <probe>.rules /etc/udev/rules.d/
+sudo udevadm control --reload && sudo udevadm trigger
 ```
 
-If you don't see your MCU listed, you can add support for it through CMSIS Device
-Family Packs (DFP). To install a DFP for your MCU, first try searching for the
-exact DFP name using
-
-```shell
-pyocd pack find <family>
-```
-
-For our `STM32H745ZIT6` MCU, you can use the command
-
-```shell
-pyocd pack find STM32H745Z
-```
-
-and receive the following list
-
-```shell
-  Part            Vendor               Pack                 Version   Installed  
----------------------------------------------------------------------------------
-  STM32H745ZGTx   STMicroelectronics   Keil.STM32H7xx_DFP   4.1.3     True       
-  STM32H745ZITx   STMicroelectronics   Keil.STM32H7xx_DFP   4.1.3     True       
-```
-
-then you can install the DFP using the part name `STM32H745ZITx`
-
-```shell
-pyocd pack install STM32H745ZITx
-```
-
-If you have installed the DFP correctly, running
-
-```shell
-pyocd list --targets
-```
-
-should show the MCU you wanted to add (i.e. `STM32H745ZITx`).
-
-[pyocd_target_support]: https://pyocd.io/docs/target_support.html
+[pyocd_install_guide]: https://pyocd.io/docs/installing.html
+[pyocd_udev_rules]: https://github.com/pyocd/pyOCD/tree/main/udev
 
 ## Optional tools
 
