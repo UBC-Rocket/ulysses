@@ -1,0 +1,3 @@
+[submodule "ulysses/lib/third_party/ulysses-protocol"]
+	path = ulysses/lib/third_party/ulysses-protocol
+	url = https://github.com/UBC-Rocket/ulysses-protocol
