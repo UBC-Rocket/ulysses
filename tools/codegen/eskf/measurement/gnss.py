@@ -45,15 +45,17 @@ def gnss_update(update_6d: ca.Function) -> ca.Function:
     m = z_hat.size1()
 
     position_velocity = ca.MX.sym("position_velocity", m)
-    R = ca.MX.sym("R", m, m)  # full covariance in the same position and velocity order
+    R_diag = ca.MX.sym("R_diag", m)
 
     innovation = position_velocity - z_hat
-    x_next, P_next_upper, accepted, nis = update_6d(x, P_upper, innovation, H, R, nis_threshold)
+    x_next, P_next_upper, accepted, nis = update_6d(
+        x, P_upper, innovation, H, ca.diag(R_diag), nis_threshold
+    )
 
     return ca.Function(
         "ulysses_eskf_gnss_update",
-        [x, P_upper, position_velocity, R, nis_threshold],
+        [x, P_upper, position_velocity, R_diag, nis_threshold],
         [x_next, P_next_upper, accepted, nis],
-        ["x", "P_upper", "position_velocity", "R", "nis_threshold"],
+        ["x", "P_upper", "position_velocity", "R_diag", "nis_threshold"],
         ["x_next", "P_next_upper", "accepted", "nis"],
     )
