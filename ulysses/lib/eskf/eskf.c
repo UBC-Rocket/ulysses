@@ -12,8 +12,8 @@ enum {
 
 // Publish the result after a successful kernel call and commit accepted corrections.
 static enum uls_status _finish_update(eskf_filter_t *filter, int kernel_status,
-                                     const casadi_real *accepted, const casadi_real *nis,
-                                     eskf_result_t *result)
+                                      const casadi_real *accepted, const casadi_real *nis,
+                                      eskf_result_t *result)
 {
     if (kernel_status != 0) {
         return ULS_STATUS_ERROR;
@@ -85,7 +85,7 @@ enum uls_status eskf_update_gnss(eskf_filter_t *filter,
         state->x, state->p_upper, position_velocity, config->gnss_covariance_diag,
         &config->gnss_nis_threshold, next_state->x, next_state->p_upper, &accepted, &nis,
         workspace->arg, workspace->res, workspace->iw, workspace->w, ESKF_KERNEL_MEM);
-        
+
     return _finish_update(filter, status, &accepted, &nis, result);
 }
 
