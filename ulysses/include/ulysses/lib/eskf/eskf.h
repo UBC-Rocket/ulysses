@@ -31,8 +31,8 @@ enum {
 
 /** @brief Nominal state and packed upper triangle of the error-state covariance. */
 typedef struct eskf_state {
-    casadi_real x[STATE_DIM];                  ///< Nominal state in generated index order.
-    casadi_real p_upper[ESKF_COVARIANCE_SIZE]; ///< Packed column-major covariance.
+    casadi_real x[STATE_DIM];                  // Nominal state in generated index order.
+    casadi_real p_upper[ESKF_COVARIANCE_SIZE]; // Packed column-major covariance.
 } eskf_state_t;
 
 /** @brief Per-instance scratch storage for generated kernel calls. */
@@ -41,6 +41,7 @@ typedef struct eskf_workspace {
     casadi_real *res[ESKF_WORKSPACE_RES_SIZE];
     casadi_int iw[ESKF_MAX(1, ESKF_WORKSPACE_IW_SIZE)];
     casadi_real w[ESKF_MAX(1, ESKF_WORKSPACE_W_SIZE)];
+
     eskf_state_t next_state; ///< Staged state and covariance output.
 } eskf_workspace_t;
 
@@ -67,8 +68,8 @@ typedef struct eskf_filter {
 
 /** @brief Gate result for a successful measurement update. */
 typedef struct eskf_result {
-    bool accepted;   ///< Whether the measurement corrected the estimate.
-    casadi_real nis; ///< Normalized innovation squared.
+    bool accepted;   // Whether the measurement corrected the estimate.
+    casadi_real nis; // Normalized innovation squared.
 } eskf_result_t;
 
 /**
