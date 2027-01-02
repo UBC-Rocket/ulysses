@@ -113,7 +113,7 @@ int ulysses_eskf_barometer_update_work_bytes(casadi_int *sz_arg, casadi_int* sz_
 #define ulysses_eskf_barometer_update_SZ_IW 0
 #define ulysses_eskf_barometer_update_SZ_W 1297
 int ulysses_eskf_gnss_update(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem);
-int ulysses_eskf_gnss_update_unrolled(const casadi_real* x, const casadi_real* P_upper, const casadi_real* position_velocity, const casadi_real* R, const casadi_real* nis_threshold, casadi_real* x_next, casadi_real* P_next_upper, casadi_real* accepted, casadi_real* nis, const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem);
+int ulysses_eskf_gnss_update_unrolled(const casadi_real* x, const casadi_real* P_upper, const casadi_real* position_velocity, const casadi_real* R_diag, const casadi_real* nis_threshold, casadi_real* x_next, casadi_real* P_next_upper, casadi_real* accepted, casadi_real* nis, const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem);
 int ulysses_eskf_gnss_update_checkout(void);
 void ulysses_eskf_gnss_update_release(int mem);
 void ulysses_eskf_gnss_update_incref(void);
@@ -130,7 +130,7 @@ int ulysses_eskf_gnss_update_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, 
 #define ulysses_eskf_gnss_update_SZ_ARG 29
 #define ulysses_eskf_gnss_update_SZ_RES 14
 #define ulysses_eskf_gnss_update_SZ_IW 0
-#define ulysses_eskf_gnss_update_SZ_W 2236
+#define ulysses_eskf_gnss_update_SZ_W 2272
 void eskf_kernels_casadi_version(int* major, int* minor, int* patch);
 int eskf_kernels_casadi_int_size(void);
 int eskf_kernels_casadi_real_size(void);
